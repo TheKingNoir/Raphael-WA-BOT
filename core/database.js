@@ -54,7 +54,12 @@ const SET_CACHE_TTL = 600_000;
 const CHAR_CACHE_TTL = 900_000;
 const STICKERPACK_CACHE_TTL = 900_000;
 const dirtyRows = new Map();
-const dirtyTables = { chatuser: { table: 'chat_users', keys: ['chat_id', 'user_id'] }, user: { table: 'users', keys: ['id'] }, chat: { table: 'chats', keys: ['id'] }, set: { table: 'settings', keys: ['id'] } };
+const dirtyTables = {
+  chatuser: { table: 'chat_users', keys: ['chat_id', 'user_id'] },
+  user: { table: 'users', keys: ['id'] },
+  chat: { table: 'chats', keys: ['id'] },
+  set: { table: 'settings', keys: ['id'] }
+};
 const FLUSH_INTERVAL = 5_000;
 
 function markDirty(kind, ids, fields) {
@@ -75,7 +80,7 @@ function writeDirtyRow(row) {
   stmt(`UPDATE ${info.table} SET ${setClause} WHERE ${whereClause}`).run(...vals, ...row.ids);
 }
 
-function flushDirty(dirtyKey) {
+export function flushDirty(dirtyKey) {
   if (dirtyKey) {
     const row = dirtyRows.get(dirtyKey);
     if (!row) return;
@@ -153,6 +158,7 @@ export const defUser = {
 
 export const defChat = {
   isBanned: 0,
+  primaryBot: '',
   welcome: 0,
   goodbye: 0,
   sWelcome: '',
@@ -176,6 +182,7 @@ export const defChat = {
 export const defChatUser = {
   coins: 0,
   bank: 0,
+  isMute: 0,
   lastCmd: 0,
   usedTime: null,
   afk: -1,
@@ -224,7 +231,7 @@ export const defChatUser = {
 
 export const defSets = {
   self: 0,
-  prefix: '[\"/\",\"!\",\".\",\"#\"]',
+  prefix: '["/","!",".","#"]',
   newsletter_id: '120363314989471034@newsletter',
   nameid: 'ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 BOT ᶜʰᵃⁿⁿᵉˡ',
   type: 'Owner',
@@ -276,6 +283,7 @@ export function initDB() {
     CREATE TABLE IF NOT EXISTS chats (
       id TEXT PRIMARY KEY,
       isBanned BOOLEAN DEFAULT 0,
+      primaryBot TEXT DEFAULT '',
       welcome BOOLEAN DEFAULT 0,
       goodbye BOOLEAN DEFAULT 0,
       sWelcome TEXT DEFAULT '',
@@ -301,6 +309,7 @@ export function initDB() {
       user_id TEXT,
       coins INTEGER DEFAULT 0,
       bank INTEGER DEFAULT 0,
+      isMute INTEGER DEFAULT 0,
       lastCmd INTEGER DEFAULT 0,
       usedTime TEXT,
       afk INTEGER DEFAULT -1,
@@ -351,7 +360,7 @@ export function initDB() {
     CREATE TABLE IF NOT EXISTS settings (
       id TEXT PRIMARY KEY,
       self BOOLEAN DEFAULT 0,
-      prefix TEXT DEFAULT '[\"/\",\"!\",\".\",\"#\"]',
+      prefix TEXT DEFAULT '["/","!",".","#"]',
       newsletter_id TEXT DEFAULT '120363314989471034@newsletter',
       nameid TEXT DEFAULT 'ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 BOT ᶜʰᵃⁿⁿᵉˡ',
       type TEXT DEFAULT 'Owner',
@@ -373,6 +382,17 @@ function getCacheKey(type, id) {
   return `${type}:${id}`;
 }
 
+export function getStatsSummary() {
+  flushDirtyKind('user');
+  const users = stmt('SELECT COUNT(*) AS count, COALESCE(SUM(usedcommands), 0) AS cmds FROM users').get();
+  const chats = stmt('SELECT COUNT(*) AS count FROM chats').get();
+  return {
+    usersCount: users?.count || 0,
+    totalCommands: users?.cmds || 0,
+    chatsCount: chats?.count || 0
+  };
+}
+
 export function getUser(id, opt = {}) {
   if (!id) {
     const { orderBy, limit = null, desc = true } = opt;
@@ -390,7 +410,13 @@ export function getUser(id, opt = {}) {
   if (cached !== undefined) return cached;
   let user = stmt('SELECT * FROM users WHERE id = ?').get(id);
   if (!user) {
-    stmt(`INSERT OR IGNORE INTO users (id, name, exp, level, usedcommands, pasatiempo, description, marry, genre, birth, metadatos, metadatos2, minxp, maxxp, monthlyStreak, lastMonthlyGlobal, streak, lastDailyGlobal, weeklyStreak, lastWeeklyGlobal, jointime, pendingInvites, reportCooldown, sugCooldown, pendingTickets, favorite, lastVote, claimMessage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, defUser.name, defUser.exp, defUser.level, defUser.usedcommands, defUser.pasatiempo, defUser.description, defUser.marry, defUser.genre, defUser.birth, defUser.metadatos, defUser.metadatos2, defUser.minxp, defUser.maxxp, defUser.monthlyStreak, defUser.lastMonthlyGlobal, defUser.streak, defUser.lastDailyGlobal, defUser.weeklyStreak, defUser.lastWeeklyGlobal, defUser.jointime, defUser.pendingInvites, defUser.reportCooldown, defUser.sugCooldown, defUser.pendingTickets, defUser.favorite, defUser.lastVote, defUser.claimMessage);
+    stmt(`INSERT OR IGNORE INTO users (id, name, exp, level, usedcommands, pasatiempo, description, marry, genre, birth, metadatos, metadatos2, minxp, maxxp, monthlyStreak, lastMonthlyGlobal, streak, lastDailyGlobal, weeklyStreak, lastWeeklyGlobal, jointime, pendingInvites, reportCooldown, sugCooldown, pendingTickets, favorite, lastVote, claimMessage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      id, defUser.name, defUser.exp, defUser.level, defUser.usedcommands, defUser.pasatiempo, defUser.description,
+      defUser.marry, defUser.genre, defUser.birth, defUser.metadatos, defUser.metadatos2, defUser.minxp, defUser.maxxp,
+      defUser.monthlyStreak, defUser.lastMonthlyGlobal, defUser.streak, defUser.lastDailyGlobal, defUser.weeklyStreak,
+      defUser.lastWeeklyGlobal, defUser.jointime, defUser.pendingInvites, defUser.reportCooldown, defUser.sugCooldown,
+      defUser.pendingTickets, defUser.favorite, defUser.lastVote, defUser.claimMessage
+    );
     user = stmt('SELECT * FROM users WHERE id = ?').get(id);
   }
   if (user.metadatos) { try { user.metadatos = JSON.parse(user.metadatos); } catch {} }
@@ -434,7 +460,11 @@ export function getChat(id) {
   if (cached !== undefined) return cached;
   let chat = stmt('SELECT * FROM chats WHERE id = ?').get(id);
   if (!chat) {
-    stmt(`INSERT OR IGNORE INTO chats (id, isBanned, welcome, goodbye, sWelcome, sGoodbye, nsfw, alerts, gacha, economy, adminonly, antilinks, antistatus, rolls, expulsar, warnLimit, sales, regalosPendientes, intercambios, timeTrade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, defChat.isBanned, defChat.welcome, defChat.goodbye, defChat.sWelcome, defChat.sGoodbye, defChat.nsfw, defChat.alerts, defChat.gacha, defChat.economy, defChat.adminonly, defChat.antilinks, defChat.antistatus, defChat.rolls, defChat.expulsar, defChat.warnLimit, defChat.sales, defChat.regalosPendientes, defChat.intercambios, defChat.timeTrade);
+    stmt(`INSERT OR IGNORE INTO chats (id, isBanned, primaryBot, welcome, goodbye, sWelcome, sGoodbye, nsfw, alerts, gacha, economy, adminonly, antilinks, antistatus, rolls, expulsar, warnLimit, sales, regalosPendientes, intercambios, timeTrade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      id, defChat.isBanned, defChat.primaryBot, defChat.welcome, defChat.goodbye, defChat.sWelcome, defChat.sGoodbye,
+      defChat.nsfw, defChat.alerts, defChat.gacha, defChat.economy, defChat.adminonly, defChat.antilinks, defChat.antistatus,
+      defChat.rolls, defChat.expulsar, defChat.warnLimit, defChat.sales, defChat.regalosPendientes, defChat.intercambios, defChat.timeTrade
+    );
     chat = stmt('SELECT * FROM chats WHERE id = ?').get(id);
   }
   chat.rolls = parseJSON(chat.rolls, {});
@@ -494,7 +524,17 @@ export function getChatUser(chatId, userId, opt = {}) {
   if (cached !== undefined) return cached;
   let cu = stmt('SELECT * FROM chat_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
   if (!cu) {
-    stmt(`INSERT OR IGNORE INTO chat_users (chat_id, user_id, coins, bank, lastCmd, usedTime, afk, afkReason, health, stamina, magic, characters, stats, warnings, lastcrime, lastmine, lastinvoke, lastwork, lastslut, laststeal, lasthunt, lastfish, lastcoffer, lastdungeon, lastadventure, lastdaily, lastweekly, lastmonthly, inventory, weapons, tools, lastttt, lastcoinflip, lastppt, lastahorcado, lastmath, lastApuesta, lastslot, lastroulette, lastriddle, lastmovie, lasttrivia, lastflag, favorite, lastrobwaifu, robVictims, lastRoll, lastClaim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(chatId, userId, defChatUser.coins, defChatUser.bank, defChatUser.lastCmd, defChatUser.usedTime, defChatUser.afk, defChatUser.afkReason, defChatUser.health, defChatUser.stamina, defChatUser.magic, defChatUser.characters, defChatUser.stats, defChatUser.warnings, defChatUser.lastcrime, defChatUser.lastmine, defChatUser.lastinvoke, defChatUser.lastwork, defChatUser.lastslut, defChatUser.laststeal, defChatUser.lasthunt, defChatUser.lastfish, defChatUser.lastcoffer, defChatUser.lastdungeon, defChatUser.lastadventure, defChatUser.lastdaily, defChatUser.lastweekly, defChatUser.lastmonthly, defChatUser.inventory, defChatUser.weapons, defChatUser.tools, defChatUser.lastttt, defChatUser.lastcoinflip, defChatUser.lastppt, defChatUser.lastahorcado, defChatUser.lastmath, defChatUser.lastApuesta, defChatUser.lastslot, defChatUser.lastroulette, defChatUser.lastriddle, defChatUser.lastmovie, defChatUser.lasttrivia, defChatUser.lastflag, defChatUser.favorite, defChatUser.lastrobwaifu, defChatUser.robVictims, defChatUser.lastRoll, defChatUser.lastClaim);
+    stmt(`INSERT OR IGNORE INTO chat_users (chat_id, user_id, coins, bank, isMute, lastCmd, usedTime, afk, afkReason, health, stamina, magic, characters, stats, warnings, lastcrime, lastmine, lastinvoke, lastwork, lastslut, laststeal, lasthunt, lastfish, lastcoffer, lastdungeon, lastadventure, lastdaily, lastweekly, lastmonthly, inventory, weapons, tools, lastttt, lastcoinflip, lastppt, lastahorcado, lastmath, lastApuesta, lastslot, lastroulette, lastriddle, lastmovie, lasttrivia, lastflag, favorite, lastrobwaifu, robVictims, lastRoll, lastClaim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      chatId, userId, defChatUser.coins, defChatUser.bank, defChatUser.isMute, defChatUser.lastCmd, defChatUser.usedTime,
+      defChatUser.afk, defChatUser.afkReason, defChatUser.health, defChatUser.stamina, defChatUser.magic, defChatUser.characters,
+      defChatUser.stats, defChatUser.warnings, defChatUser.lastcrime, defChatUser.lastmine, defChatUser.lastinvoke,
+      defChatUser.lastwork, defChatUser.lastslut, defChatUser.laststeal, defChatUser.lasthunt, defChatUser.lastfish,
+      defChatUser.lastcoffer, defChatUser.lastdungeon, defChatUser.lastadventure, defChatUser.lastdaily, defChatUser.lastweekly,
+      defChatUser.lastmonthly, defChatUser.inventory, defChatUser.weapons, defChatUser.tools, defChatUser.lastttt,
+      defChatUser.lastcoinflip, defChatUser.lastppt, defChatUser.lastahorcado, defChatUser.lastmath, defChatUser.lastApuesta,
+      defChatUser.lastslot, defChatUser.lastroulette, defChatUser.lastriddle, defChatUser.lastmovie, defChatUser.lasttrivia,
+      defChatUser.lastflag, defChatUser.favorite, defChatUser.lastrobwaifu, defChatUser.robVictims, defChatUser.lastRoll, defChatUser.lastClaim
+    );
     cu = stmt('SELECT * FROM chat_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
   }
   if (cu) {
@@ -545,7 +585,10 @@ export function getSettings(id) {
   if (cached !== undefined) return cached;
   let row = stmt('SELECT * FROM settings WHERE id = ?').get(id);
   if (!row) {
-    stmt(`INSERT OR IGNORE INTO settings (id, self, prefix, newsletter_id, nameid, type, link, banner, currency, namebot, botname, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, defSets.self, defSets.prefix, defSets.newsletter_id, defSets.nameid, defSets.type, defSets.link, defSets.banner, defSets.currency, defSets.namebot, defSets.botname, defSets.owner);
+    stmt(`INSERT OR IGNORE INTO settings (id, self, prefix, newsletter_id, nameid, type, link, banner, currency, namebot, botname, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      id, defSets.self, defSets.prefix, defSets.newsletter_id, defSets.nameid, defSets.type, defSets.link,
+      defSets.banner, defSets.currency, defSets.namebot, defSets.botname, defSets.owner
+    );
     row = stmt('SELECT * FROM settings WHERE id = ?').get(id);
   }
   if (row.prefix != null) {
@@ -635,7 +678,7 @@ export function setStickersPack(id, field, val) {
 
 export function deletedb(type, ...ids) {
   if (!type || !ids || ids.length === 0) return false;
-  switch(type) {
+  switch (type) {
     case 'user': memCache.delete(getCacheKey('user', ids[0])); dirtyRows.delete(`user:${ids[0]}`); return stmt('DELETE FROM users WHERE id = ?').run(ids[0]).changes > 0;
     case 'chat': memCache.delete(getCacheKey('chat', ids[0])); dirtyRows.delete(`chat:${ids[0]}`); return stmt('DELETE FROM chats WHERE id = ?').run(ids[0]).changes > 0;
     case 'chatuser':
@@ -762,7 +805,13 @@ export function clearCache(type, id) {
 }
 
 try {
-  const tables = [{ name: 'users', def: defUser, exclude: ['id'] }, { name: 'chats', def: defChat, exclude: ['id'] }, { name: 'chat_users', def: defChatUser, exclude: ['chat_id', 'user_id'] }, { name: 'settings', def: defSets, exclude: ['id'] }, { name: 'sticker_packs', def: defStickerPack, exclude: ['id'] }];
+  const tables = [
+    { name: 'users', def: defUser, exclude: ['id'] },
+    { name: 'chats', def: defChat, exclude: ['id'] },
+    { name: 'chat_users', def: defChatUser, exclude: ['chat_id', 'user_id'] },
+    { name: 'settings', def: defSets, exclude: ['id'] },
+    { name: 'sticker_packs', def: defStickerPack, exclude: ['id'] }
+  ];
   for (const table of tables) {
     if (!stmt(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`).get(table.name)) continue;
     const existingCols = stmt(`PRAGMA table_info(${table.name})`).all();
@@ -804,4 +853,8 @@ export function clearDB() {
   }
 }
 
-export default { initDB, getUser, setUser, getChat, setChat, getChatUser, setChatUser, getSettings, setSettings, getCharacter, setCharacter, getStickersPack, setStickersPack, deletedb, setCreate, clearCache, clearDB, db };
+export default {
+  initDB, getUser, setUser, getChat, setChat, getChatUser, setChatUser,
+  getSettings, setSettings, getCharacter, setCharacter, getStickersPack,
+  setStickersPack, deletedb, setCreate, clearCache, clearDB, flushDirty, getStatsSummary, db
+};
