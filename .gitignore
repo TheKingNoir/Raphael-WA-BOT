@@ -1,0 +1,10 @@
+node_modules/
+tmp/
+Sessions/
+sessions/
+subbots/
+core/db/
+core/banners/
+*.log
+.env
+.DS_Store
