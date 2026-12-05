@@ -11,11 +11,15 @@ import readlineSync from "readline-sync";
 import { smsg, getCachedMeta, setCachedMeta, deleteCachedMeta, createMessageCache, patchGroupMetadata, getRawMeta } from "#serialize";
 import cmdsLoader from '#core/cmdsLoader';
 import db from "#db";
+import { loadCharactersCache, getSharesCache } from "./core/dataCache.js";
 import NodeCache from "node-cache";
 import { Boom } from "@hapi/boom";
 
+if (!Array.isArray(global.conns)) global.conns = [];
+
 console.log(chalk.blue.bold('\n  [ ✰ ]  I N I C I A N D O  .  .  .'));
 console.log(chalk.cyan("          Raphael | Wa Bot\n   Hecho Por Ares Arcane"));
+
 const fmtLogArg = (a) => (a instanceof Error ? (a.stack || a.message) : a);
 const log = {
   info: (...args) => console.log(chalk.bgBlue.white.bold(`[ ℹ ]︎ INFO`), chalk.white(args.map(fmtLogArg).join(' '))),
@@ -30,6 +34,7 @@ let phoneInput = "";
 const methodCodeQR = process.argv.includes("--qr");
 const methodCode = process.argv.includes("code");
 if (!fs.existsSync('./tmp')) fs.mkdirSync('./tmp', { recursive: true });
+
 function normalizePhone(input) {
   let s = String(input).replace(/\D/g, '');
   if (!s) return '';
@@ -91,7 +96,7 @@ if (methodCodeQR) {
   opcion = "2";
   if (!phoneNumber) {
     console.log(chalk.bold.redBright(`\nPor favor, Ingrese el número de WhatsApp.\n${chalk.bold.yellowBright("Ejemplo: +57301******")}\n${chalk.bold.magentaBright('---> ')}`));
-    phoneInput  = readlineSync.question("");
+    phoneInput = readlineSync.question("");
     phoneNumber = normalizePhone(phoneInput);
   }
 } else if (!fs.existsSync("./Sessions/Owner")) {
@@ -102,7 +107,7 @@ if (methodCodeQR) {
   }
   if (opcion === "2") {
     console.log(chalk.bold.redBright(`\nPor favor, Ingrese el número de WhatsApp.\n${chalk.bold.yellowBright("Ejemplo: +57301******")}\n${chalk.bold.magentaBright('---> ')}`));
-    phoneInput  = readlineSync.question("");
+    phoneInput = readlineSync.question("");
     phoneNumber = normalizePhone(phoneInput);
   }
 }
@@ -126,6 +131,7 @@ let reconexion = 0;
 let botReady = false;
 let isRestarting = false;
 const retriesLimit = 10;
+
 function remove(sock) {
   if (!sock) return;
   try { sock.ev.removeAllListeners(); } catch {}
@@ -154,7 +160,7 @@ async function warmupGroups(sock) {
       await new Promise(res => setTimeout(res, 500));
     }
     const elapsed = Date.now() - t;
-    log.ready(`[ ✿ ] Reload groups en ${elapsed < 1000 ? `${elapsed}ms` : `${(elapsed/1000).toFixed(1)}s`}`);
+    log.ready(`[ ✿ ] Reload groups en ${elapsed < 1000 ? `${elapsed}ms` : `${(elapsed / 1000).toFixed(1)}s`}`);
   } catch (e) {
     log.error(`[ ✿ ] warmupGroups → ${e?.message || e}`);
   }
@@ -164,142 +170,155 @@ export async function startBot() {
   if (isRestarting) return;
   isRestarting = true;
   bootTime = Date.now();
-  if (authClose) { try { authClose(); } catch {} authClose = null; }
-  fs.mkdirSync('./Sessions/Owner', { recursive: true });
-  const { state, saveCreds, close } = await useSqliteAuthState({ dbPath: './Sessions/Owner/creds.db' });
-  authClose = close
-  const version = await getVersion();
-  console.info = () => {};
-  console.debug = () => {};
-  const msgCache = createMessageCache(3000);
-  const msgRetryCounterCache = new NodeCache({ stdTTL: 3600, checkperiod: 600, useClones: false });
-  const sock = makeWASocket({
-    version,
-    logger,
-    browser: Browsers.macOS('Chrome'),
-    printQRInTerminal: false,
-    auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
-    markOnlineOnConnect: false,
-    syncFullHistory: false,
-    shouldSyncHistoryMessage: () => false,
-    fireInitQueries: false,
-    generateHighQualityLinkPreview: false,
-    shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidStatusBroadcast(jid) || isJidNewsletter(jid),
-    keepAliveIntervalMs: 30000,
-    connectTimeoutMs: 20000,
-    transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },
-    emitOwnEvents: false,
-    msgRetryCounterCache,
-    cachedGroupMetadata: async (jid) => getRawMeta(jid) ?? undefined,
-    getMessage: msgCache.getMessage,
-  });
 
-  patchGroupMetadata(sock);
-  msgCache.bind(sock.ev);
-  sock.msgRetryCounterCache = msgRetryCounterCache;
-  global.sock = sock;
-  sock.ev.on("creds.update", saveCreds);
-  sock.sendText = (jid, text, quoted = "", options) => sock.sendMessage(jid, { text, ...options }, { quoted });
-  sock.decodeJid = (jid) => {
-    if (!jid) return jid;
-    if (/:\d+@/gi.test(jid)) {
-      const decode = jidDecode(jid) || {};
-      return (decode.user && decode.server && decode.user + "@" + decode.server) || jid;
-    }
-    return jid;
-  };
+  try {
+    if (authClose) { try { authClose(); } catch {} authClose = null; }
+    fs.mkdirSync('./Sessions/Owner', { recursive: true });
+    const { state, saveCreds, close } = await useSqliteAuthState({ dbPath: './Sessions/Owner/creds.db' });
+    authClose = close;
+    const version = await getVersion();
+    console.info = () => {};
+    console.debug = () => {};
+    const msgCache = createMessageCache(3000);
+    const msgRetryCounterCache = new NodeCache({ stdTTL: 3600, checkperiod: 600, useClones: false });
+    const sock = makeWASocket({
+      version,
+      logger,
+      browser: Browsers.macOS('Chrome'),
+      printQRInTerminal: false,
+      auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
+      markOnlineOnConnect: false,
+      syncFullHistory: false,
+      shouldSyncHistoryMessage: () => false,
+      fireInitQueries: false,
+      generateHighQualityLinkPreview: false,
+      shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidStatusBroadcast(jid) || isJidNewsletter(jid),
+      keepAliveIntervalMs: 30000,
+      connectTimeoutMs: 20000,
+      transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },
+      emitOwnEvents: false,
+      msgRetryCounterCache,
+      cachedGroupMetadata: async (jid) => getRawMeta(jid) ?? undefined,
+      getMessage: msgCache.getMessage,
+    });
 
-  if (opcion === "2" && !state.creds.registered) {
-    setTimeout(async () => {
-      try {
-        if (!state.creds.registered) {
-          const pairing = await sock.requestPairingCode(phoneNumber);
-          const codeBot = pairing?.match(/.{1,4}/g)?.join("-") || pairing;
-          console.log(chalk.bold.white(chalk.bgMagenta(`Código de emparejamiento:`)), chalk.bold.white(chalk.white(codeBot)));
+    sock.isMainBot = true;
+    patchGroupMetadata(sock);
+    msgCache.bind(sock.ev);
+    sock.msgRetryCounterCache = msgRetryCounterCache;
+    global.sock = sock;
+    sock.ev.on("creds.update", saveCreds);
+    sock.sendText = (jid, text, quoted = "", options) => sock.sendMessage(jid, { text, ...options }, { quoted });
+    sock.decodeJid = (jid) => {
+      if (!jid) return jid;
+      if (/:\d+@/gi.test(jid)) {
+        const decode = jidDecode(jid) || {};
+        return (decode.user && decode.server && decode.user + "@" + decode.server) || jid;
+      }
+      return jid;
+    };
+
+    if (opcion === "2" && !state.creds.registered) {
+      setTimeout(async () => {
+        try {
+          if (!state.creds.registered) {
+            const pairing = await sock.requestPairingCode(phoneNumber);
+            const codeBot = pairing?.match(/.{1,4}/g)?.join("-") || pairing;
+            console.log(chalk.bold.white(chalk.bgMagenta(`Código de emparejamiento:`)), chalk.bold.white(chalk.white(codeBot)));
+          }
+        } catch (err) {
+          console.log(chalk.red("Error al generar código:"), err);
         }
-      } catch (err) {
-        console.log(chalk.red("Error al generar código:"), err);
-      }
-    }, 3000);
-  }
-
-  sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (!botReady) return;
-    if (type !== 'notify') return;
-    for (const msg of messages) {
-      try {
-        if (!msg?.message || msg.key?.remoteJid === "status@broadcast") continue;
-        if ((msg.messageTimestamp * 1000) < bootTime - 15000) continue;
-        if (msg.message.ephemeralMessage) msg.message = msg.message.ephemeralMessage.message;
-        const m = await smsg(sock, msg, msgCache);
-        if (typeof main === 'function') main(sock, m, messages).catch(err => log.error('[ ✰ ]  Main Owner »', err?.stack || err?.message || err));
-      } catch (err) {
-        log.error('Error:', err?.stack || err?.message || err);
-      }
+      }, 3000);
     }
-  });
-  sock.ev.on("group-participants.update", ({ id }) => { deleteCachedMeta(id); });
-  sock.ev.on("groups.update", (updates) => { for (const update of updates) deleteCachedMeta(update.id); });
-  try { await events(sock); } catch (err) { log.error(`[ EVENT ERROR ] → ${err}`); }
 
-  sock.ev.on("connection.update", connectionUpdate);
-  async function connectionUpdate(update) {
-    const { qr, connection, lastDisconnect, isNewLogin } = update;
-    if (qr != 0 && qr != undefined || methodCodeQR) {
-      if (opcion == '1' || methodCodeQR) {
+    sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      if (!botReady) return;
+      if (type !== 'notify') return;
+      for (const msg of messages) {
+        try {
+          if (!msg?.message || msg.key?.remoteJid === "status@broadcast") continue;
+          if ((msg.messageTimestamp * 1000) < bootTime - 15000) continue;
+          if (msg.message.ephemeralMessage) msg.message = msg.message.ephemeralMessage.message;
+          const m = await smsg(sock, msg, msgCache);
+          if (typeof main === 'function') main(sock, m, messages).catch(err => log.error('[ ✰ ]  Main Owner »', err?.stack || err?.message || err));
+        } catch (err) {
+          log.error('Error:', err?.stack || err?.message || err);
+        }
+      }
+    });
+    sock.ev.on("group-participants.update", ({ id }) => { deleteCachedMeta(id); });
+    sock.ev.on("groups.update", (updates) => { for (const update of updates) deleteCachedMeta(update.id); });
+    try { await events(sock); } catch (err) { log.error(`[ EVENT ERROR ] → ${err}`); }
+
+    sock.ev.on("connection.update", connectionUpdate);
+    async function connectionUpdate(update) {
+      const { qr, connection, lastDisconnect, isNewLogin } = update;
+      if (qr && (opcion === '1' || methodCodeQR)) {
         log.info("[ ➪ ] Escanea este código QR");
         qrcode.generate(qr, { small: true });
       }
-    }
 
-    if (connection === "open") {
-      bootTime = Date.now();
-      reconexion = 0;
-      isRestarting = false;
-      const userName = sock.user.name || "Desconocido";
-      log.success(`[ ✰ ]  Conectado a: ${userName}`);
-      if (!botReady) {
-        botReady = true;
-        warmupGroups(sock);
-      }
-    }
-    if (isNewLogin) log.info("Nuevo dispositivo detectado");
-
-    if (connection === "close") {
-      remove(sock);
-      const reason = new Boom(lastDisconnect?.error)?.output?.statusCode || 0;
-      if ([DisconnectReason.loggedOut, DisconnectReason.forbidden, DisconnectReason.multideviceMismatch].includes(reason)) {
-        log.warn(`Principal desvinculado (${reason}) — limpiando sesión...`);
-        botReady = false;
-        isRestarting = false;
-        clearSession();
-        process.exit(1);
-      }
-      if (reason === DisconnectReason.connectionReplaced) {
-        log.warn("Conexión reemplazada, cierra la otra sesión antes de reconectar.");
-        isRestarting = false;
-        return;
-      }
-      reconexion++;
-      if (reconexion > retriesLimit) {
-        log.error(`Demasiados reintentos (${retriesLimit}), sesión posiblemente corrupta...`);
-        botReady = false;
+      if (connection === "open") {
+        bootTime = Date.now();
         reconexion = 0;
         isRestarting = false;
-        clearSession();
-        process.exit(1);
+        const userName = sock.user?.name || "Desconocido";
+        log.success(`[ ✰ ]  Conectado a: ${userName}`);
+        if (!botReady) {
+          botReady = true;
+          warmupGroups(sock);
+        }
       }
-      const reasonMessages = {
-        [DisconnectReason.connectionLost]: "Se perdió la conexión al servidor, intentando reconectar...",
-        [DisconnectReason.connectionClosed]: "Conexión cerrada, intentando reconectarse...",
-        [DisconnectReason.restartRequired]: "Es necesario reiniciar...",
-        [DisconnectReason.timedOut]: "Tiempo de conexión agotado, intentando reconectarse...",
-        [DisconnectReason.badSession]: "Sesión inválida, limpiando y reconectando...",
-      };
-      log.warn(reasonMessages[reason] || `Desconexión (${reason}), reconectando en 5s...`);
-      isRestarting = false;
-      setTimeout(startBot, 5000);
+      if (isNewLogin) log.info("Nuevo dispositivo detectado");
+
+      if (connection === "close") {
+        remove(sock);
+        const reason = new Boom(lastDisconnect?.error)?.output?.statusCode || 0;
+        if ([DisconnectReason.loggedOut, DisconnectReason.forbidden, DisconnectReason.multideviceMismatch].includes(reason)) {
+          log.warn(`Principal desvinculado (${reason}) — limpiando sesión...`);
+          botReady = false;
+          isRestarting = false;
+          clearSession();
+          process.exit(1);
+        }
+        if (reason === DisconnectReason.connectionReplaced) {
+          log.warn("Conexión reemplazada, cierra la otra sesión antes de reconectar.");
+          isRestarting = false;
+          return;
+        }
+        if (reason === DisconnectReason.badSession) {
+          log.warn("Sesión inválida, limpiando y reconectando...");
+          botReady = false;
+          clearSession();
+          isRestarting = false;
+          setTimeout(startBot, 5000);
+          return;
+        }
+        reconexion++;
+        if (reconexion > retriesLimit) {
+          log.error(`Demasiados reintentos (${retriesLimit}), sesión posiblemente corrupta...`);
+          botReady = false;
+          reconexion = 0;
+          isRestarting = false;
+          clearSession();
+          process.exit(1);
+        }
+        const reasonMessages = {
+          [DisconnectReason.connectionLost]: "Se perdió la conexión al servidor, intentando reconectar...",
+          [DisconnectReason.connectionClosed]: "Conexión cerrada, intentando reconectarse...",
+          [DisconnectReason.restartRequired]: "Es necesario reiniciar...",
+          [DisconnectReason.timedOut]: "Tiempo de conexión agotado, intentando reconectarse...",
+        };
+        log.warn(reasonMessages[reason] || `Desconexión (${reason}), reconectando en 5s...`);
+        isRestarting = false;
+        setTimeout(startBot, 5000);
+      }
     }
+  } catch (err) {
+    isRestarting = false;
+    log.error(`Error al iniciar startBot → ${err?.stack || err?.message || err}`);
+    setTimeout(startBot, 5000);
   }
 }
 
@@ -309,11 +328,14 @@ if (typeof cleanCacheInterval?.unref === 'function') cleanCacheInterval.unref();
 
 (async () => {
   await initDB();
+  loadCharactersCache();
+  getSharesCache();
   await cmdsLoader();
   await startBot();
 })();
 
 function shutdownDB() {
+  try { db.flushDirty?.(); } catch {}
   try { db.db.close(); } catch {}
   try { authClose?.(); } catch {}
 }
