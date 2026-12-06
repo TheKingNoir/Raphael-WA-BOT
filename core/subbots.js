@@ -7,9 +7,7 @@ import makeWASocket, {
   isJidBroadcast,
   isJidStatusBroadcast,
   isJidNewsletter,
-  useSqliteAuthState,
-  generateWAMessageFromContent,
-  proto
+  useSqliteAuthState
 } from 'baileys';
 import pino from 'pino';
 import chalk from 'chalk';
@@ -54,7 +52,7 @@ const log = {
   err: (msg) => console.log(chalk.bgRed.white.bold('[ SUB-BOT ✘ ]'), chalk.redBright(msg))
 };
 
-// Genera un código de 8 caracteres: RAPH + 4 aleatorios (letras/números sin ambiguos)
+// Genera un código de 8 caracteres: RAPH + 4 aleatorios (sin caracteres ambiguos)
 function generateCustomPairingCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
@@ -65,66 +63,19 @@ function generateCustomPairingCode() {
   return `RAPH${suffix}`;
 }
 
-// Envía un mensaje con botón nativo "Copiar" (cta_copy) y respaldo automático
+// Envío 100% confiable (grupos y privado): info + mensaje limpio para copiar en un toque
 export async function sendCopyButton(sock, jid, {
   title = '',
   body = '',
-  footer = 'Raphael Bot • Sistema Premium',
-  buttonText = 'Copiar',
   copyCode = '',
   quoted = undefined
 }) {
-  try {
-    const content = {
-      viewOnceMessage: {
-        message: {
-          messageContextInfo: {
-            deviceListMetadata: {},
-            deviceListMetadataVersion: 2
-          },
-          interactiveMessage: proto.Message.InteractiveMessage.create({
-            header: title
-              ? proto.Message.InteractiveMessage.Header.create({
-                  title,
-                  hasMediaAttachment: false
-                })
-              : undefined,
-            body: proto.Message.InteractiveMessage.Body.create({ text: body }),
-            footer: footer
-              ? proto.Message.InteractiveMessage.Footer.create({ text: footer })
-              : undefined,
-            nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-              buttons: [
-                {
-                  name: 'cta_copy',
-                  buttonParamsJson: JSON.stringify({
-                    display_text: buttonText,
-                    id: `copy_${Date.now()}`,
-                    copy_code: String(copyCode)
-                  })
-                }
-              ]
-            })
-          })
-        }
-      }
-    };
-
-    const waMsg = generateWAMessageFromContent(jid, content, {
-      userJid: sock.user?.id,
-      quoted
-    });
-    await sock.relayMessage(jid, waMsg.message, { messageId: waMsg.key.id });
-    return true;
-  } catch (err) {
-    // Respaldo si el cliente/versión no acepta interactiveMessage
-    const fallbackText = [title ? `*${title}*` : '', body].filter(Boolean).join('\n\n');
-    await sock.sendMessage(jid, { text: fallbackText }, { quoted });
-    if (copyCode) {
-      await sock.sendMessage(jid, { text: String(copyCode) });
-    }
-    return false;
+  const text = [title ? `*${title}*` : '', body].filter(Boolean).join('\n\n');
+  await sock.sendMessage(jid, { text }, { quoted });
+  if (copyCode) {
+    await sock.sendMessage(jid, { text: String(copyCode) });
   }
+  return true;
 }
 
 export function normalizeSubbotPhone(input) {
@@ -408,7 +359,6 @@ export async function startSubbot({
         return;
       }
 
-      // 515 (restartRequired) es normal justo después de ingresar el código de 8 dígitos
       if (entry.isPairingPending && reason === DisconnectReason.restartRequired) {
         log.info(`+${clean} completando vinculación (reinicio requerido)...`);
         entry.reconnectTimer = setTimeout(() => {
@@ -583,8 +533,6 @@ export async function startPairingFlow({ sock, msg, tokenCode, phone }) {
             `4. Ingresa este código:\n\n` +
             `*${formattedCode}*\n\n` +
             `_Tienes 2 minutos para vincularlo._`,
-          footer: 'Pulsa el botón para copiar el código',
-          buttonText: 'Copiar Código',
           copyCode: rawCode,
           quoted: msg
         });
