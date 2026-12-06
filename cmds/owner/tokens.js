@@ -1,0 +1,91 @@
+import path from 'path';
+import { pathToFileURL } from 'url';
+
+const {
+  isGlobalOwner,
+  createToken,
+  listTokens,
+  revokeToken,
+  renewToken,
+  formatRemaining
+} = await import(pathToFileURL(path.join(process.cwd(), 'core', 'tokens.js')).href);
+
+export default {
+  command: ['gentoken', 'tokens', 'revoketoken', 'renovar'],
+  category: 'owner',
+  description: 'Administra tokens premium para sub-bots.',
+  run: async ({ msg, usedPrefix, command, args }) => {
+    if (!isGlobalOwner(msg.sender)) {
+      return msg.reply('《✧》 Este comando es exclusivo del Owner Global.');
+    }
+
+    const rawText = msg.text || msg.body || '';
+    const parsedArgs = Array.isArray(args)
+      ? args
+      : rawText.trim().split(/\s+/).slice(1);
+
+    const cmd = command.toLowerCase();
+
+    try {
+      if (cmd === 'gentoken') {
+        const duration = parsedArgs[0] || '30d';
+        const token = createToken(duration, msg.sender);
+        const durLabel = token.durationMs ? duration : 'Permanente';
+
+        return msg.reply(
+          `《✧》 *Token generado con éxito*\n\n` +
+          `• *Token:* \`${token.code}\`\n` +
+          `• *Duración:* ${durLabel}\n` +
+          `• *Estado:* Libre (el tiempo empieza al vincularse)\n\n` +
+          `_El cliente puede usarlo con:_ \`${usedPrefix}codepremium ${token.code}\``
+        );
+      }
+
+      if (cmd === 'tokens') {
+        const all = listTokens();
+        if (all.length === 0) {
+          return msg.reply('《✧》 No hay tokens registrados todavía.');
+        }
+
+        const lines = all.slice(0, 25).map((t, i) => {
+          const icon = t.status === 'activo' ? '🟢' : t.status === 'libre' ? '🟡' : '🔴';
+          const num = t.boundNumber ? `+${t.boundNumber}` : 'Sin vincular';
+          const rem = t.status === 'libre'
+            ? (t.durationMs ? `${Math.round(t.durationMs / 86400000)}d al activar` : 'Permanente')
+            : formatRemaining(t.expiresAt);
+          return `${i + 1}. ${icon} \`${t.code}\` | ${t.status.toUpperCase()} | ${num} | ${rem}`;
+        });
+
+        return msg.reply(`《✧》 *Lista de Tokens (${all.length})*\n\n${lines.join('\n')}`);
+      }
+
+      if (cmd === 'revoketoken') {
+        const code = parsedArgs[0];
+        if (!code) return msg.reply(`《✧》 Uso: \`${usedPrefix}revoketoken RPH-XXXX-XXXX\``);
+
+        const revoked = revokeToken(code);
+        if (!revoked) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
+
+        return msg.reply(`《✧》 Token \`${revoked.code}\` revocado correctamente.`);
+      }
+
+      if (cmd === 'renovar') {
+        const [code, duration] = parsedArgs;
+        if (!code || !duration) {
+          return msg.reply(`《✧》 Uso: \`${usedPrefix}renovar RPH-XXXX-XXXX 30d\``);
+        }
+
+        const updated = renewToken(code, duration);
+        if (!updated) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
+
+        return msg.reply(
+          `《✧》 Token \`${updated.code}\` renovado.\n` +
+          `• *Estado:* ${updated.status}\n` +
+          `• *Tiempo restante:* ${formatRemaining(updated.expiresAt)}`
+        );
+      }
+    } catch (e) {
+      return msg.reply(`《✧》 Error: ${e.message}`);
+    }
+  }
+};
