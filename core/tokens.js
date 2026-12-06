@@ -212,6 +212,17 @@ export function revokeToken(code) {
   return token;
 }
 
+export function deleteToken(code) {
+  const key = String(code || '').trim().toUpperCase();
+  const store = readStore();
+  const token = store.tokens[key];
+  if (!token) return null;
+
+  delete store.tokens[key];
+  writeStore(store);
+  return token;
+}
+
 export function renewToken(code, durationStr) {
   const durationMs = parseDuration(durationStr);
   if (durationMs === undefined) {
