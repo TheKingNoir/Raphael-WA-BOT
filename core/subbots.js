@@ -7,12 +7,15 @@ import makeWASocket, {
   isJidBroadcast,
   isJidStatusBroadcast,
   isJidNewsletter,
-  useSqliteAuthState
+  useSqliteAuthState,
+  generateWAMessageFromContent,
+  proto
 } from 'baileys';
 import pino from 'pino';
 import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import NodeCache from 'node-cache';
 import { Boom } from '@hapi/boom';
 import main from '#main';
@@ -36,8 +39,8 @@ import {
 
 const SUBBOTS_DIR = path.join(process.cwd(), 'Sessions', 'SubBots');
 const logger = pino({ level: 'silent' });
-const activeSubbots = new Map(); // phone -> entry
-const pendingPairings = new Map(); // `${chat}|${sender}` -> { tokenCode, expiresAt }
+const activeSubbots = new Map();
+const pendingPairings = new Map();
 
 let versionCache = { value: null, expiresAt: 0 };
 let watcherInterval = null;
@@ -50,6 +53,79 @@ const log = {
   warn: (msg) => console.log(chalk.bgYellow.black.bold('[ SUB-BOT ⚠ ]'), chalk.yellow(msg)),
   err: (msg) => console.log(chalk.bgRed.white.bold('[ SUB-BOT ✘ ]'), chalk.redBright(msg))
 };
+
+// Genera un código de 8 caracteres: RAPH + 4 aleatorios (letras/números sin ambiguos)
+function generateCustomPairingCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  const bytes = crypto.randomBytes(4);
+  for (let i = 0; i < 4; i++) {
+    suffix += chars[bytes[i] % chars.length];
+  }
+  return `RAPH${suffix}`;
+}
+
+// Envía un mensaje con botón nativo "Copiar" (cta_copy) y respaldo automático
+export async function sendCopyButton(sock, jid, {
+  title = '',
+  body = '',
+  footer = 'Raphael Bot • Sistema Premium',
+  buttonText = 'Copiar',
+  copyCode = '',
+  quoted = undefined
+}) {
+  try {
+    const content = {
+      viewOnceMessage: {
+        message: {
+          messageContextInfo: {
+            deviceListMetadata: {},
+            deviceListMetadataVersion: 2
+          },
+          interactiveMessage: proto.Message.InteractiveMessage.create({
+            header: title
+              ? proto.Message.InteractiveMessage.Header.create({
+                  title,
+                  hasMediaAttachment: false
+                })
+              : undefined,
+            body: proto.Message.InteractiveMessage.Body.create({ text: body }),
+            footer: footer
+              ? proto.Message.InteractiveMessage.Footer.create({ text: footer })
+              : undefined,
+            nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+              buttons: [
+                {
+                  name: 'cta_copy',
+                  buttonParamsJson: JSON.stringify({
+                    display_text: buttonText,
+                    id: `copy_${Date.now()}`,
+                    copy_code: String(copyCode)
+                  })
+                }
+              ]
+            })
+          })
+        }
+      }
+    };
+
+    const waMsg = generateWAMessageFromContent(jid, content, {
+      userJid: sock.user?.id,
+      quoted
+    });
+    await sock.relayMessage(jid, waMsg.message, { messageId: waMsg.key.id });
+    return true;
+  } catch (err) {
+    // Respaldo si el cliente/versión no acepta interactiveMessage
+    const fallbackText = [title ? `*${title}*` : '', body].filter(Boolean).join('\n\n');
+    await sock.sendMessage(jid, { text: fallbackText }, { quoted });
+    if (copyCode) {
+      await sock.sendMessage(jid, { text: String(copyCode) });
+    }
+    return false;
+  }
+}
 
 export function normalizeSubbotPhone(input) {
   let s = cleanNumber(input);
@@ -116,7 +192,7 @@ export async function startSubbot({
   isPairing = false,
   onCode = null,
   onOpen = null,
-  onError = null
+  onFail = null
 }) {
   const clean = normalizeSubbotPhone(phone);
   if (!clean || clean.length < 10 || clean.length > 15) {
@@ -126,7 +202,6 @@ export async function startSubbot({
   const check = validateTokenForPairing(tokenCode, clean);
   if (!check.valid) throw new Error(check.reason);
 
-  // Si es vinculación nueva, limpiamos cualquier intento anterior de ese número
   if (isPairing) {
     await stopSubbot(clean, { deleteSession: true });
   } else if (activeSubbots.has(clean)) {
@@ -195,6 +270,8 @@ export async function startSubbot({
     bootTime: Date.now(),
     ready: false,
     stopping: false,
+    isPairingPending: isPairing,
+    notifiedResult: false,
     retries: 0,
     pairingTimer: null,
     reconnectTimer: null
@@ -203,26 +280,37 @@ export async function startSubbot({
   activeSubbots.set(clean, entry);
   sock.ev.on('creds.update', saveCreds);
 
-  // Solicitar código de 8 dígitos si es vinculación nueva
+  const notifyFailOnce = async (reasonText) => {
+    if (entry.notifiedResult) return;
+    entry.notifiedResult = true;
+    if (typeof onFail === 'function') {
+      try { await onFail(reasonText); } catch {}
+    }
+  };
+
+  // Solicitar código personalizado RAPH + 4 aleatorios
   if (isPairing && !state.creds.registered) {
     setTimeout(async () => {
       try {
         if (entry.stopping || state.creds.registered) return;
-        const rawCode = await sock.requestPairingCode(clean);
-        const formatted = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
+        const customCode = generateCustomPairingCode();
+        const rawCode = await sock.requestPairingCode(clean, customCode);
+        const cleanCode = String(rawCode || customCode).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        const formatted = cleanCode.match(/.{1,4}/g)?.join(' - ') || cleanCode;
         log.info(`Código generado para +${clean}: ${formatted}`);
-        if (typeof onCode === 'function') await onCode(formatted);
+        if (typeof onCode === 'function') await onCode(formatted, cleanCode);
       } catch (err) {
         log.err(`Error generando código para +${clean}: ${err?.message || err}`);
-        if (typeof onError === 'function') await onError(err);
+        await notifyFailOnce(`No se pudo generar el código: ${err?.message || err}`);
         await stopSubbot(clean, { deleteSession: true });
       }
     }, 3000);
 
-    // Si en 2 minutos no vinculan, cerramos para no dejar procesos colgados
+    // Timeout de 2 minutos si no vinculan
     entry.pairingTimer = setTimeout(async () => {
       if (!entry.ready && !entry.stopping) {
         log.warn(`Tiempo de vinculación expirado para +${clean}`);
+        await notifyFailOnce('Se agotó el tiempo de espera (2 minutos) sin vincular el dispositivo.');
         await stopSubbot(clean, { deleteSession: true });
       }
     }, 2 * 60 * 1000);
@@ -266,13 +354,15 @@ export async function startSubbot({
       entry.bootTime = Date.now();
       entry.retries = 0;
       entry.ready = true;
+      entry.isPairingPending = false;
 
       const updatedToken = activateToken(entry.tokenCode, clean);
       syncGlobalConns();
 
       const name = sock.user?.name || `+${clean}`;
       log.ok(`Conectado: ${name} (+${clean}) | Token: ${updatedToken.code}`);
-      if (typeof onOpen === 'function') {
+      if (!entry.notifiedResult && typeof onOpen === 'function') {
+        entry.notifiedResult = true;
         try { await onOpen(sock, updatedToken); } catch {}
       }
     }
@@ -289,6 +379,7 @@ export async function startSubbot({
 
       if (!tokenNow || tokenNow.status === 'expirado' || tokenNow.status === 'revocado') {
         log.warn(`+${clean} detenido porque su token está ${tokenNow?.status || 'inválido'}.`);
+        await notifyFailOnce(`El token está ${tokenNow?.status || 'inválido'}.`);
         activeSubbots.delete(clean);
         return;
       }
@@ -300,6 +391,9 @@ export async function startSubbot({
         DisconnectReason.badSession
       ].includes(reason)) {
         log.warn(`+${clean} desvinculado (${reason}), limpiando sesión.`);
+        if (entry.isPairingPending) {
+          await notifyFailOnce(`La vinculación fue rechazada o cancelada (código ${reason}).`);
+        }
         activeSubbots.delete(clean);
         removeSessionDir(clean);
         return;
@@ -307,13 +401,38 @@ export async function startSubbot({
 
       if (reason === DisconnectReason.connectionReplaced) {
         log.warn(`+${clean} reemplazado por otra conexión.`);
+        if (entry.isPairingPending) {
+          await notifyFailOnce('La conexión fue reemplazada por otra sesión.');
+        }
         activeSubbots.delete(clean);
+        return;
+      }
+
+      // 515 (restartRequired) es normal justo después de ingresar el código de 8 dígitos
+      if (entry.isPairingPending && reason === DisconnectReason.restartRequired) {
+        log.info(`+${clean} completando vinculación (reinicio requerido)...`);
+        entry.reconnectTimer = setTimeout(() => {
+          if (entry.stopping) return;
+          startSubbot({
+            phone: clean,
+            tokenCode: entry.tokenCode,
+            isPairing: false,
+            onOpen,
+            onFail
+          }).catch(async (e) => {
+            log.err(`Error completando vinculación +${clean}: ${e?.message || e}`);
+            await notifyFailOnce(`Error al finalizar la conexión: ${e?.message || e}`);
+          });
+        }, 2000);
         return;
       }
 
       entry.retries += 1;
       if (entry.retries > 6) {
         log.err(`+${clean} superó los reintentos máximos.`);
+        if (entry.isPairingPending) {
+          await notifyFailOnce('Se superó el límite de reintentos al intentar conectar.');
+        }
         activeSubbots.delete(clean);
         return;
       }
@@ -321,7 +440,13 @@ export async function startSubbot({
       log.warn(`+${clean} desconectado (${reason}), reconectando en 5s...`);
       entry.reconnectTimer = setTimeout(() => {
         if (entry.stopping) return;
-        startSubbot({ phone: clean, tokenCode: entry.tokenCode, isPairing: false }).catch(e =>
+        startSubbot({
+          phone: clean,
+          tokenCode: entry.tokenCode,
+          isPairing: false,
+          onOpen: entry.isPairingPending ? onOpen : null,
+          onFail: entry.isPairingPending ? onFail : null
+        }).catch(e =>
           log.err(`Error reconectando +${clean}: ${e?.message || e}`)
         );
       }, 5000);
@@ -421,7 +546,6 @@ export async function handlePendingPairing(sock, m) {
     return true;
   }
 
-  // Ignorar si escribió otro comando distinto
   if (/^[!./#]/.test(text)) return false;
 
   const phone = normalizeSubbotPhone(text);
@@ -442,42 +566,51 @@ export async function startPairingFlow({ sock, msg, tokenCode, phone }) {
     return msg.reply(`《✧》 ${check.reason}`);
   }
 
-  await msg.reply(`《✧》 Token validado. Generando código de 8 dígitos para *+${clean}*...`);
+  await msg.reply(`《✧》 Token validado. Generando código de vinculación para *+${clean}*...`);
 
   try {
     await startSubbot({
       phone: clean,
       tokenCode: check.token.code,
       isPairing: true,
-      onCode: async (code) => {
-        await sock.sendMessage(msg.chat, {
-          text:
-            `《✧》 *Código de vinculación generado*\n\n` +
+      onCode: async (formattedCode, rawCode) => {
+        await sendCopyButton(sock, msg.chat, {
+          title: '《✧》 Código de Vinculación',
+          body:
             `1. Abre WhatsApp en *+${clean}*\n` +
             `2. Ve a *Dispositivos vinculados → Vincular dispositivo*\n` +
             `3. Elige *Vincular con el número de teléfono*\n` +
             `4. Ingresa este código:\n\n` +
-            `*${code}*\n\n` +
-            `_Tienes 2 minutos para vincularlo._`
-        }, { quoted: msg });
-
-        // Mensaje limpio solo con el código para copiar rápido en celular
-        await sock.sendMessage(msg.chat, { text: code });
+            `*${formattedCode}*\n\n` +
+            `_Tienes 2 minutos para vincularlo._`,
+          footer: 'Pulsa el botón para copiar el código',
+          buttonText: 'Copiar Código',
+          copyCode: rawCode,
+          quoted: msg
+        });
       },
       onOpen: async (subSock, tokenData) => {
+        const botName = subSock.user?.name || `+${clean}`;
         await sock.sendMessage(msg.chat, {
           text:
-            `《✧》 *¡Sub-Bot vinculado con éxito!*\n\n` +
+            `《✧》 *¡Sub-Bot conectado correctamente!*\n\n` +
+            `• *Cuenta:* ${botName}\n` +
             `• *Número:* +${clean}\n` +
             `• *Token:* \`${tokenData.code}\`\n` +
             `• *Tiempo activo:* ${formatRemaining(tokenData.expiresAt)}`
         });
       },
-      onError: async (err) => {
-        await msg.reply(`《✧》 No se pudo generar el código: *${err?.message || err}*`);
+      onFail: async (reasonText) => {
+        await sock.sendMessage(msg.chat, {
+          text:
+            `《✧》 *La vinculación falló*\n\n` +
+            `• *Número:* +${clean}\n` +
+            `• *Motivo:* ${reasonText}\n\n` +
+            `_Tu token sigue disponible, puedes intentarlo nuevamente._`
+        });
       }
     });
   } catch (err) {
-    await msg.reply(`《✧》 Error al iniciar vinculación: *${err?.message || err}*`);
+    await msg.reply(`《✧》 *La vinculación falló:* ${err?.message || err}`);
   }
 }
