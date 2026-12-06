@@ -1,7 +1,7 @@
 const REPO_OWNER = 'TheKingNoir';
 const REPO_NAME = 'Anime-gits';
 const BRANCH = 'main';
-const BASE_FOLDER = 'Aanime gits'; // Exacto como está en tu repo
+const BASE_FOLDER = 'Aanime gifs'; // Exacto como está en tu repo
 const CACHE_TTL = 6 * 60 * 60 * 1000; // Se actualiza solo cada 6 horas
 
 const MEDIA_EXT = /\.(mp4|gif|webm)$/i;
