@@ -41,7 +41,7 @@ function buildCategorySection(cat, cmds, prefix) {
     const aliases = cmd.alias.map(a => `${prefix}${a}`).join(' › ');
     section += `✨ *${aliases}*${cmd.uso ? ` + ${cmd.uso}` : ''}\n`;
     section += `☞︎ _${cmd.desc}_\n`;
-    section += `☁︎︎${cmd.space}☁︎︎\n`;
+    section += `☁${cmd.space}☁\n`;
   }
   section += `╚══ •☘︎• ══════ •☘︎• ══╝`;
   return section;
@@ -57,31 +57,47 @@ export default {
       const colombianTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Caracas' }));
       const tiempo = colombianTime.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/,/g, '');
       const tempo = moment.tz('America/Caracas').format('hh:mm A');
+
       const botId = sock?.user?.id.split(':')[0] + '@s.whatsapp.net';
-      const botSettings = db.getSettings(botId) || {};
-      const botname = botSettings.botname || '';
-      const namebot = botSettings.namebot || '';
-      const banner = botSettings.banner || '';
+      const mainBotId = global.sock?.user?.id ? global.sock.user.id.split(':')[0] + '@s.whatsapp.net' : botId;
+      const mainSettings = db.getSettings(mainBotId) || {};
+      const ownSettings = db.getSettings(botId) || {};
+      const botSettings = sock.isSubBot ? { ...mainSettings, ...ownSettings } : ownSettings;
+      const subCfg = sock.isSubBot ? (sock.getSubbotConfig?.() || {}) : null;
+
+      const botname = (subCfg?.botName || botSettings.botname || 'Raphael Bot');
+      const namebot = (subCfg?.botName || botSettings.namebot || 'Raphael Bot');
+      const banner = (subCfg?.menuImage || botSettings.banner || '');
       const owner = botSettings.owner || '';
       const canalId = botSettings.newsletter_id || '';
       const canalName = botSettings.nameid || '';
-      const prefix = botSettings.prefix;
+      const prefix = subCfg?.prefix || botSettings.prefix;
       const link = botSettings.link || '';
+
       const users = db.getUser();
       const usersCount = users?.length || 0;
       const device = getDevice(msg.key.id);
       const userGlobal = db.getUser(msg.sender);
       const sender = userGlobal?.name || msg.pushName || 'Usuario';
       const time = sock.uptime ? formatearMs(Date.now() - sock.uptime) : 'Desconocido';
+
       const input = normalize(args[0] || '');
       const cat = Object.keys(aliasMap).find(k => aliasMap[k].map(normalize).includes(input));
       if (args[0] && !cat) {
         return msg.reply(`《✧》 La categoría *${args[0]}* no existe, las disponibles son: *${Object.keys(aliasMap).join(', ')}*.\n> Para ver todo escribe *${usedPrefix}menu*\n> Para ver una categoría escribe *${usedPrefix}menu [categoría]*\n> Ejemplo: *${usedPrefix}menu anime*`);
       }
+
       const category = cat ? ` para \`${cat}\`` : '. *(˶ᵔ ᵕ ᵔ˶)*';
-      const content = cat ? buildCategorySection(cat, commands[cat], usedPrefix) : Object.entries(commands).map(([key, cmds]) => buildCategorySection(key, cmds, usedPrefix)).join('\n\n');
+      const displayPrefix = usedPrefix || (typeof prefix === 'string' ? prefix : '!');
+      const content = cat
+        ? buildCategorySection(cat, commands[cat], displayPrefix)
+        : Object.entries(commands).map(([key, cmds]) => buildCategorySection(key, cmds, displayPrefix)).join('\n\n');
+
       let menu = bodyMenu + '\n\n' + content;
-      const ownerDisplay = owner ? (!isNaN(Number(owner.replace(/@s\.whatsapp\.net$/, ''))) ? (db.getUser(owner))?.name || owner.split('@')[0] : owner) : 'Oculto por privacidad';
+      const ownerDisplay = owner
+        ? (!isNaN(Number(owner.replace(/@s\.whatsapp\.net$/, ''))) ? (db.getUser(owner))?.name || owner.split('@')[0] : owner)
+        : 'Oculto por privacidad';
+
       const replacements = {
         $owner: ownerDisplay,
         $device: device,
@@ -93,14 +109,48 @@ export default {
         $sender: sender,
         $botname: botname,
         $namebot: namebot,
-        $prefix: usedPrefix,
+        $prefix: displayPrefix,
         $uptime: time,
       };
       for (const [key, value] of Object.entries(replacements)) {
         menu = menu.replace(new RegExp(`\\${key}`, 'g'), value);
       }
+
       const isVideo = banner.includes('.mp4') || banner.includes('.webm');
-      await sock.sendMessage(msg.chat, isVideo ? { video: { url: banner }, gifPlayback: true, caption: menu.trim(), contextInfo: { mentionedJid: [owner, msg.sender], isForwarded: true, forwardedNewsletterMessageInfo: { newsletterJid: canalId, serverMessageId: '0', newsletterName: canalName } } } : { text: menu.trim(), linkPreview: link && banner ? (await prepareWAMessageMedia({ image: { url: banner } }, { upload: sock.waUploadToServer, mediaTypeOverride: 'thumbnail-link' }).then(({ imageMessage }) => ({ 'canonical-url': link, 'matched-text': link, title: botname, description: `Creado Por: 𝗔̵⵿ܺ͟ꓤ࠘̈𝗘̸̶̿͞𝗦⃫̸⃜.  𝚯̶̷̸𖫲𝗟̶𝖨꯭̽ؓۜ𝗠⃫͇֣𝗣ۚ𝗨⃪̤𝖲̶ © ²⁰²⁶`, jpegThumbnail: imageMessage?.jpegThumbnail ? Buffer.from(imageMessage.jpegThumbnail) : undefined, highQualityThumbnail: imageMessage || undefined }))) : undefined, contextInfo: { mentionedJid: [owner, msg.sender], isForwarded: true, forwardedNewsletterMessageInfo: { newsletterJid: canalId, serverMessageId: '0', newsletterName: canalName } } }, { quoted: msg });
+      const contextInfo = {
+        mentionedJid: [owner, msg.sender].filter(Boolean),
+        isForwarded: true,
+        forwardedNewsletterMessageInfo: {
+          newsletterJid: canalId,
+          serverMessageId: '0',
+          newsletterName: canalName
+        }
+      };
+
+      let linkPreview = undefined;
+      if (!isVideo && link && banner) {
+        linkPreview = await prepareWAMessageMedia(
+          { image: { url: banner } },
+          { upload: sock.waUploadToServer, mediaTypeOverride: 'thumbnail-link' }
+        )
+          .then(({ imageMessage }) => ({
+            'canonical-url': link,
+            'matched-text': link,
+            title: botname,
+            description: `Creado Por: 𝗔̵⵿ܺ͟ꓤ࠘̈𝗘̸̶̿͞𝗦⃫̸⃜.  𝚯̶̷̸𖫲𝗟̶𝖨꯭̽ؓۜ𝗠⃫͇֣𝗣ۚ𝗨⃪̤𝖲̶ © ²⁰²⁶`,
+            jpegThumbnail: imageMessage?.jpegThumbnail ? Buffer.from(imageMessage.jpegThumbnail) : undefined,
+            highQualityThumbnail: imageMessage || undefined
+          }))
+          .catch(() => undefined);
+      }
+
+      await sock.sendMessage(
+        msg.chat,
+        isVideo
+          ? { video: { url: banner }, gifPlayback: true, caption: menu.trim(), contextInfo }
+          : { text: menu.trim(), linkPreview, contextInfo },
+        { quoted: msg }
+      );
     } catch (e) {
       await msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
     }
