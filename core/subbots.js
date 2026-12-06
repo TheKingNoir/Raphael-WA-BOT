@@ -7,7 +7,8 @@ import makeWASocket, {
   isJidBroadcast,
   isJidStatusBroadcast,
   isJidNewsletter,
-  useSqliteAuthState
+  useSqliteAuthState,
+  proto
 } from 'baileys';
 import pino from 'pino';
 import chalk from 'chalk';
@@ -63,19 +64,72 @@ function generateCustomPairingCode() {
   return `RAPH${suffix}`;
 }
 
-// Envío 100% confiable (grupos y privado): info + mensaje limpio para copiar en un toque
+// Botón nativo cta_copy usando la estructura exacta que funciona en grupos y privado
 export async function sendCopyButton(sock, jid, {
   title = '',
   body = '',
+  footer = 'Raphael Bot • Sistema Premium',
+  buttonText = '📋 Copiar',
   copyCode = '',
   quoted = undefined
 }) {
-  const text = [title ? `*${title}*` : '', body].filter(Boolean).join('\n\n');
-  await sock.sendMessage(jid, { text }, { quoted });
-  if (copyCode) {
-    await sock.sendMessage(jid, { text: String(copyCode) });
+  const fullBody = [title ? `*${title}*` : '', body].filter(Boolean).join('\n\n');
+  try {
+    const waMsg = proto.Message.fromObject({
+      viewOnceMessage: {
+        message: {
+          messageContextInfo: {
+            deviceListMetadata: {},
+            deviceListMetadataVersion: 2
+          },
+          interactiveMessage: {
+            body: { text: fullBody },
+            footer: { text: footer },
+            nativeFlowMessage: {
+              buttons: [
+                {
+                  name: 'cta_copy',
+                  buttonParamsJson: JSON.stringify({
+                    display_text: buttonText,
+                    id: 'copy_code',
+                    copy_code: String(copyCode)
+                  })
+                }
+              ]
+            }
+          }
+        }
+      }
+    });
+
+    await sock.relayMessage(jid, waMsg, {
+      additionalNodes: [
+        {
+          tag: 'biz',
+          attrs: {},
+          content: [
+            {
+              tag: 'interactive',
+              attrs: { type: 'native_flow', v: '1' },
+              content: [
+                {
+                  tag: 'native_flow',
+                  attrs: { v: '9', name: 'mixed' }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+    return true;
+  } catch (err) {
+    await sock.sendMessage(jid, { text: fullBody }, { quoted });
+    if (copyCode) {
+      await sock.sendMessage(jid, { text: String(copyCode) });
+    }
+    return false;
   }
-  return true;
 }
 
 export function normalizeSubbotPhone(input) {
@@ -532,7 +586,9 @@ export async function startPairingFlow({ sock, msg, tokenCode, phone }) {
             `3. Elige *Vincular con el número de teléfono*\n` +
             `4. Ingresa este código:\n\n` +
             `*${formattedCode}*\n\n` +
-            `_Tienes 2 minutos para vincularlo._`,
+            `Toca el botón de abajo para copiarlo.`,
+          footer: 'Expira en 2 minutos',
+          buttonText: '📋 Copiar código',
           copyCode: rawCode,
           quoted: msg
         });
