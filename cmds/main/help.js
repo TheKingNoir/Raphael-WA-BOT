@@ -65,13 +65,13 @@ export default {
       const botSettings = sock.isSubBot ? { ...mainSettings, ...ownSettings } : ownSettings;
       const subCfg = sock.isSubBot ? (sock.getSubbotConfig?.() || {}) : null;
 
-      const botname = (subCfg?.botName || botSettings.botname || 'Raphael Bot');
-      const namebot = (subCfg?.botName || botSettings.namebot || 'Raphael Bot');
-      const banner = (subCfg?.menuImage || botSettings.banner || '');
+      const botname = ownSettings.botname || subCfg?.botName || botSettings.botname || 'Raphael Bot';
+      const namebot = ownSettings.namebot || subCfg?.botName || botSettings.namebot || 'Raphael Bot';
+      const banner = ownSettings.banner || subCfg?.menuImage || botSettings.banner || '';
       const owner = botSettings.owner || '';
       const canalId = botSettings.newsletter_id || '';
       const canalName = botSettings.nameid || '';
-      const prefix = subCfg?.prefix || botSettings.prefix;
+      const prefix = ownSettings.prefix || subCfg?.prefix || botSettings.prefix;
       const link = botSettings.link || '';
 
       const users = db.getUser();
