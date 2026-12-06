@@ -1,39 +1,62 @@
 const REPO_OWNER = 'TheKingNoir';
 const REPO_NAME = 'Anime-gits';
 const BRANCH = 'main';
-const BASE_FOLDER = 'Aanime gifs'; // Exacto como está en tu repo
-const CACHE_TTL = 6 * 60 * 60 * 1000; // Se actualiza solo cada 6 horas
+const BASE_FOLDER = 'Aanime gifs';
+const CACHE_TTL = 6 * 60 * 60 * 1000;
 
 const MEDIA_EXT = /\.(mp4|gif|webm)$/i;
 
-// Alias en inglés o cortos -> nombre de tu carpeta (normalizado sin tildes)
+// Mapeo exacto a tus 70 carpetas en Anime-gits (normalizado sin tildes)
 const ALIASES = {
-  kiss: 'beso en la mejilla',
-  beso: 'beso en la mejilla',
+  smug: 'presumir',
+  brag: 'presumir',
+  bonk: 'zape',
+  golpe: 'zape',
+  bored: 'aburrido',
+  aburrida: 'aburrido',
   pat: 'acariciar',
   cuddle: 'acurrucarse',
-  hug: 'acurrucarse',
+  snuggle: 'acurrucarse',
+  acurrucar: 'acurrucarse',
   clap: 'aplaudir',
   scared: 'asustado',
+  asustada: 'asustado',
   dance: 'bailar',
   bath: 'banarse',
+  kisscheek: 'beso en la mejilla',
+  meh: 'bleh',
   slap: 'bofetada',
   coffee: 'cafe',
+  heat: 'calor',
   walk: 'caminar',
   sing: 'cantar',
   highfive: 'chocar los cinco',
+  chocar: 'chocar los cinco',
   cook: 'cocinar',
   eat: 'comer',
+  nom: 'comer',
   comfort: 'consolar',
   run: 'correr',
   tickle: 'cosquillas',
+  curious: 'curiosidad',
+  curioso: 'curiosidad',
+  curiosa: 'curiosidad',
   draw: 'dibujar',
   sleep: 'dormir',
+  dramatic: 'drama',
   drunk: 'ebrio',
+  ebria: 'ebrio',
+  impregnate: 'embarazar',
+  preg: 'embarazar',
+  prenar: 'embarazar',
   push: 'empujar',
   love: 'enamorado',
+  enamorada: 'enamorado',
+  amor: 'enamorado',
   angry: 'enojado',
+  enojada: 'enojado',
   spit: 'escupir',
+  peek: 'espiar',
   spy: 'espiar',
   happy: 'feliz',
   smoke: 'fumar',
@@ -41,8 +64,63 @@ const ALIASES = {
   hit: 'golpear',
   scream: 'gritar',
   wink: 'guino',
-  bored: 'aburrido',
-  brag: 'presumir'
+  guinar: 'guino',
+  abrazar: 'hug',
+  abrazo: 'hug',
+  cringe: 'incomodo',
+  incomoda: 'incomodo',
+  avergonzarse: 'incomodo',
+  asco: 'incomodo',
+  gaming: 'jugar videojuegos',
+  jugar: 'jugar videojuegos',
+  beso: 'kiss',
+  besar: 'kiss',
+  muak: 'kiss',
+  lick: 'lamer',
+  blowkiss: 'lanzar beso',
+  besito: 'lanzar beso',
+  call: 'llamar',
+  cry: 'llorar',
+  kill: 'matar',
+  stare: 'mirar',
+  bully: 'molestar',
+  bite: 'morder',
+  nope: 'negarse',
+  nop: 'negarse',
+  sniff: 'oler',
+  facepalm: 'palmada',
+  think: 'pensar',
+  thinkhard: 'pensar',
+  lewd: 'pervertido',
+  pervertida: 'pervertido',
+  poke: 'pinchar',
+  picar: 'pinchar',
+  step: 'pisar',
+  psycho: 'psicopata',
+  loco: 'psicopata',
+  loca: 'psicopata',
+  pout: 'puchero',
+  pucheros: 'puchero',
+  mueca: 'puchero',
+  laugh: 'reirse',
+  reir: 'reirse',
+  jump: 'saltar',
+  wave: 'saludar',
+  greet: 'saludar',
+  hola: 'saludar',
+  seduce: 'seducir',
+  smile: 'sonreir',
+  blush: 'sonrojado',
+  sonrojarse: 'sonrojado',
+  sonrojada: 'sonrojado',
+  cold: 'tener frio',
+  frio: 'tener frio',
+  shy: 'timido',
+  timida: 'timido',
+  handhold: 'tomar de la mano',
+  tomar: 'tomar de la mano',
+  sad: 'triste',
+  trip: 'tropezar'
 };
 
 let cacheMap = new Map();
@@ -90,12 +168,10 @@ export async function loadAnimeGifs(force = false) {
       const folderRaw = parts[0];
       const rawUrl = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/${encodeGitHubPath(item.path)}`;
 
-      // Registra el nombre completo de la carpeta
       const mainKey = normalizeKey(folderRaw);
       if (!newMap.has(mainKey)) newMap.set(mainKey, []);
       newMap.get(mainKey).push(rawUrl);
 
-      // Si la carpeta tiene paréntesis ej: "acariciar (pat)", registra ambos por separado
       const parenMatch = folderRaw.match(/^(.+?)\s*\((.+?)\)$/);
       if (parenMatch) {
         for (const sub of [parenMatch[1], parenMatch[2]]) {
@@ -123,7 +199,6 @@ export async function getRandomAnimeGif(commandName) {
 
   let list = cacheMap.get(resolvedKey);
   if (!list || list.length === 0) {
-    // Búsqueda parcial si no coincide exacto
     for (const [folderKey, urls] of cacheMap.entries()) {
       if (folderKey.includes(resolvedKey) || resolvedKey.includes(folderKey)) {
         list = urls;
