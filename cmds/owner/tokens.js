@@ -6,15 +6,20 @@ const {
   createToken,
   listTokens,
   revokeToken,
+  deleteToken,
   renewToken,
   formatRemaining
 } = await import(pathToFileURL(path.join(process.cwd(), 'core', 'tokens.js')).href);
 
+const { sendCopyButton, stopSubbot } = await import(
+  pathToFileURL(path.join(process.cwd(), 'core', 'subbots.js')).href
+);
+
 export default {
-  command: ['gentoken', 'tokens', 'revoketoken', 'renovar'],
+  command: ['gentoken', 'tokens', 'revoketoken', 'deltoken', 'renovar'],
   category: 'owner',
   description: 'Administra tokens premium para sub-bots.',
-  run: async ({ msg, usedPrefix, command, args }) => {
+  run: async ({ msg, sock, usedPrefix, command, args }) => {
     if (!isGlobalOwner(msg.sender)) {
       return msg.reply('《✧》 Este comando es exclusivo del Owner Global.');
     }
@@ -32,13 +37,18 @@ export default {
         const token = createToken(duration, msg.sender);
         const durLabel = token.durationMs ? duration : 'Permanente';
 
-        return msg.reply(
-          `《✧》 *Token generado con éxito*\n\n` +
-          `• *Token:* \`${token.code}\`\n` +
-          `• *Duración:* ${durLabel}\n` +
-          `• *Estado:* Libre (el tiempo empieza al vincularse)\n\n` +
-          `_El cliente puede usarlo con:_ \`${usedPrefix}codepremium ${token.code}\``
-        );
+        return await sendCopyButton(sock, msg.chat, {
+          title: '《✧》 Token generado con éxito',
+          body:
+            `• *Token:* \`${token.code}\`\n` +
+            `• *Duración:* ${durLabel}\n` +
+            `• *Estado:* Libre (el tiempo empieza al vincularse)\n\n` +
+            `_El cliente puede usarlo con:_ \`${usedPrefix}codepremium ${token.code}\``,
+          footer: 'Pulsa el botón para copiar el token',
+          buttonText: 'Copiar Token',
+          copyCode: token.code,
+          quoted: msg
+        });
       }
 
       if (cmd === 'tokens') {
@@ -66,7 +76,25 @@ export default {
         const revoked = revokeToken(code);
         if (!revoked) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
 
+        if (revoked.boundNumber) {
+          await stopSubbot(revoked.boundNumber, { deleteSession: false });
+        }
+
         return msg.reply(`《✧》 Token \`${revoked.code}\` revocado correctamente.`);
+      }
+
+      if (cmd === 'deltoken') {
+        const code = parsedArgs[0];
+        if (!code) return msg.reply(`《✧》 Uso: \`${usedPrefix}deltoken RPH-XXXX-XXXX\``);
+
+        const deleted = deleteToken(code);
+        if (!deleted) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
+
+        if (deleted.boundNumber) {
+          await stopSubbot(deleted.boundNumber, { deleteSession: true });
+        }
+
+        return msg.reply(`《✧》 Token \`${deleted.code}\` eliminado por completo.`);
       }
 
       if (cmd === 'renovar') {
