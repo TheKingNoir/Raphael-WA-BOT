@@ -1,4 +1,6 @@
 import http from 'http';
+import fs from 'fs';
+import path from 'path';
 import chalk from 'chalk';
 import db from '#db';
 import {
@@ -17,11 +19,24 @@ import {
 
 const PORT = Number(process.env.WEB_API_PORT || 3005);
 const ALLOWED_ORIGIN = process.env.WEB_API_ORIGIN || '*';
+const UPLOADS_DIR = path.resolve('./uploads');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 // Estado en vivo de vinculaciones iniciadas desde la web
 const webPairings = new Map(); // phone -> { status, code, rawCode, message, updatedAt }
 
 let serverInstance = null;
+
+const MIME_TYPES = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif'
+};
 
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
@@ -35,14 +50,14 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = 8 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (chunk) => {
       data += chunk;
-      if (data.length > 1e6) {
+      if (data.length > maxBytes) {
         req.destroy();
-        reject(new Error('Payload demasiado grande.'));
+        reject(new Error('El archivo o payload es demasiado grande (máx. 5 MB).'));
       }
     });
     req.on('end', () => {
@@ -95,6 +110,22 @@ async function handleRequest(req, res) {
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
   try {
+    // 0. Servir imágenes subidas
+    if (req.method === 'GET' && pathname.startsWith('/uploads/')) {
+      const fileName = path.basename(pathname.slice('/uploads/'.length));
+      const filePath = path.join(UPLOADS_DIR, fileName);
+      if (!fileName || !fs.existsSync(filePath)) {
+        return sendJson(res, 404, { ok: false, message: 'Imagen no encontrada.' });
+      }
+      const ext = path.extname(fileName).toLowerCase();
+      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=31536000'
+      });
+      return fs.createReadStream(filePath).pipe(res);
+    }
+
     // 1. Salud del servidor
     if (req.method === 'GET' && pathname === '/api/health') {
       return sendJson(res, 200, {
@@ -283,7 +314,41 @@ async function handleRequest(req, res) {
       });
     }
 
-    // 6. Guardar personalización (pestaña Personalizar)
+    // 6. Subir imagen desde el dispositivo (pestaña Personalizar)
+    if (req.method === 'POST' && pathname === '/api/upload') {
+      const { phone, imageBase64 } = await readBody(req);
+      const clean = normalizeSubbotPhone(phone);
+      if (!clean) {
+        return sendJson(res, 400, { ok: false, message: 'Falta el número del sub-bot.' });
+      }
+
+      const token = getTokenByNumber(clean);
+      if (!token || token.status === 'revocado' || token.status === 'expirado') {
+        return sendJson(res, 403, { ok: false, message: 'Sub-bot no autorizado para subir imágenes.' });
+      }
+
+      const match = String(imageBase64 || '').match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i);
+      if (!match) {
+        return sendJson(res, 400, { ok: false, message: 'Formato no válido. Usa JPG, PNG, WEBP o GIF.' });
+      }
+
+      const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length > 5 * 1024 * 1024) {
+        return sendJson(res, 400, { ok: false, message: 'La imagen supera el límite de 5 MB.' });
+      }
+
+      const fileName = `subbot_${clean}_${Date.now()}.${ext}`;
+      fs.writeFileSync(path.join(UPLOADS_DIR, fileName), buffer);
+
+      const proto = req.headers['x-forwarded-proto'] || 'https';
+      const host = req.headers.host || 'api.raphaelbot.com';
+      const publicUrl = `${proto}://${host}/uploads/${fileName}`;
+
+      return sendJson(res, 200, { ok: true, url: publicUrl });
+    }
+
+    // 7. Guardar personalización (pestaña Personalizar)
     if (req.method === 'POST' && pathname === '/api/subbot/config/save') {
       const { phone, botName, prefix, menuImage } = await readBody(req);
       const clean = normalizeSubbotPhone(phone);
