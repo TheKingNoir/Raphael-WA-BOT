@@ -71,19 +71,16 @@ export default async (sock, msg) => {
 
   const baseSettings = db.getSettings(botJid) || {};
   const subCfg = sock.isSubBot ? getSubbotConfig(sock.subbotNumber) : null;
+  const hasBasePrefix = baseSettings.prefix !== undefined && baseSettings.prefix !== null && baseSettings.prefix !== '';
   const settings = subCfg
     ? {
         ...baseSettings,
-        namebot: subCfg.botName || baseSettings.namebot,
-        botname: subCfg.botName || baseSettings.botname,
-        prefix: subCfg.prefix || baseSettings.prefix,
-        ...(subCfg.menuImage
-          ? {
-              menuImage: subCfg.menuImage,
-              banner: subCfg.menuImage,
-              icon: subCfg.menuImage
-            }
-          : {})
+        namebot: baseSettings.namebot || subCfg.botName,
+        botname: baseSettings.botname || subCfg.botName,
+        prefix: hasBasePrefix ? baseSettings.prefix : subCfg.prefix,
+        menuImage: baseSettings.menuImage || subCfg.menuImage || '',
+        banner: baseSettings.banner || subCfg.menuImage || '',
+        icon: baseSettings.icon || subCfg.menuImage || ''
       }
     : baseSettings;
 
