@@ -75,9 +75,13 @@ export function formatRemaining(expiresAt) {
 }
 
 function generateCode() {
-  const part1 = crypto.randomBytes(2).toString('hex').toUpperCase();
-  const part2 = crypto.randomBytes(2).toString('hex').toUpperCase();
-  return `RPH-${part1}-${part2}`;
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  const bytes = crypto.randomBytes(4);
+  for (let i = 0; i < 4; i++) {
+    suffix += chars[bytes[i] % chars.length];
+  }
+  return `RAPH-BOT-${suffix}`;
 }
 
 export function createToken(durationStr = '30d', createdBy = '584125891414') {
