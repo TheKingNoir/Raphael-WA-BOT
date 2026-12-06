@@ -8,7 +8,7 @@ import chalk from "chalk";
 import fs from "fs";
 import path from "path";
 import readlineSync from "readline-sync";
-import { smsg, getCachedMeta, setCachedMeta, deleteCachedMeta, createMessageCache, patchGroupMetadata, getRawMeta } from "#serialize";
+import { smsg, deleteCachedMeta, createMessageCache, patchGroupMetadata, getRawMeta } from "#serialize";
 import cmdsLoader from '#core/cmdsLoader';
 import db from "#db";
 import { loadCharactersCache, getSharesCache } from "./core/dataCache.js";
@@ -140,32 +140,6 @@ function remove(sock) {
   try { sock.msgRetryCounterCache?.close(); } catch {}
 }
 
-async function warmupGroups(sock) {
-  try {
-    const allChats = db.db.prepare(`SELECT c.id, COALESCE(MAX(cu.lastCmd), 0) as lastActivity FROM chats c LEFT JOIN chat_users cu ON cu.chat_id = c.id WHERE c.id LIKE '%@g.us' GROUP BY c.id ORDER BY lastActivity DESC LIMIT 50`).all();
-    const chatIds = allChats.map((c) => c.id);
-    if (!chatIds.length) return;
-    log.ready(`[ ✿ ] Precargando metadata de ${chatIds.length} grupos...`);
-    const t = Date.now();
-    const batches = [];
-    for (let i = 0; i < chatIds.length; i += 10)
-      batches.push(chatIds.slice(i, i + 10));
-    for (const batch of batches) {
-      await Promise.allSettled(batch.map(async (id) => {
-        try {
-          const meta = await sock.groupMetadata(id);
-          if (meta) setCachedMeta(id, meta);
-        } catch {}
-      }));
-      await new Promise(res => setTimeout(res, 500));
-    }
-    const elapsed = Date.now() - t;
-    log.ready(`[ ✿ ] Reload groups en ${elapsed < 1000 ? `${elapsed}ms` : `${(elapsed / 1000).toFixed(1)}s`}`);
-  } catch (e) {
-    log.error(`[ ✿ ] warmupGroups → ${e?.message || e}`);
-  }
-}
-
 export async function startBot() {
   if (isRestarting) return;
   isRestarting = true;
@@ -238,7 +212,7 @@ export async function startBot() {
       for (const msg of messages) {
         try {
           if (!msg?.message || msg.key?.remoteJid === "status@broadcast") continue;
-          if ((msg.messageTimestamp * 1000) < bootTime - 15000) continue;
+          if ((msg.messageTimestamp * 1000) < bootTime) continue;
           if (msg.message.ephemeralMessage) msg.message = msg.message.ephemeralMessage.message;
           const m = await smsg(sock, msg, msgCache);
           if (typeof main === 'function') main(sock, m, messages).catch(err => log.error('[ ✰ ]  Main Owner »', err?.stack || err?.message || err));
@@ -267,7 +241,6 @@ export async function startBot() {
         log.success(`[ ✰ ]  Conectado a: ${userName}`);
         if (!botReady) {
           botReady = true;
-          warmupGroups(sock);
         }
       }
       if (isNewLogin) log.info("Nuevo dispositivo detectado");
