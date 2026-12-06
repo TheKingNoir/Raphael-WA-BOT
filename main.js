@@ -2,6 +2,7 @@ import moment from 'moment';
 import chalk from 'chalk';
 import db from '#db';
 import { getCachedMeta, setCachedMeta, getAdminSet, BoundedMap } from '#serialize';
+import { GLOBAL_OWNERS, isGlobalOwner, getSubbotConfig } from './core/tokens.js';
 
 const prefixCache = new BoundedMap(300, 0);
 
@@ -67,10 +68,29 @@ export default async (sock, msg) => {
   const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
   const body = typeof msg.text === 'string' ? msg.text : '';
   const chat = db.getChat(msg.chat);
-  const settings = db.getSettings(botJid);
-  const ownerList = (global.owner || []).map(num => String(num).replace(/\D/g, '') + '@s.whatsapp.net');
-  const isOwner = ownerList.includes(sender);
-  const isROwner = [botJid, ...(settings.owner ? [settings.owner] : []), ...ownerList].includes(sender);
+
+  const baseSettings = db.getSettings(botJid) || {};
+  const subCfg = sock.isSubBot ? getSubbotConfig(sock.subbotNumber) : null;
+  const settings = subCfg
+    ? {
+        ...baseSettings,
+        namebot: subCfg.botName || baseSettings.namebot,
+        botname: subCfg.botName || baseSettings.botname,
+        prefix: subCfg.prefix || baseSettings.prefix,
+        ...(subCfg.menuImage
+          ? {
+              menuImage: subCfg.menuImage,
+              banner: subCfg.menuImage,
+              icon: subCfg.menuImage
+            }
+          : {})
+      }
+    : baseSettings;
+
+  const rawOwners = [...(global.owner || []), ...GLOBAL_OWNERS];
+  const ownerList = [...new Set(rawOwners.map(num => String(num).replace(/\D/g, '') + '@s.whatsapp.net'))];
+  const isOwner = ownerList.includes(sender) || isGlobalOwner(sender);
+  const isROwner = isOwner || [botJid, ...(settings.owner ? [settings.owner] : [])].includes(sender);
 
   if (!isROwner && settings.self) return;
 
@@ -195,7 +215,7 @@ export default async (sock, msg) => {
       'setbotcurrency', 'setcurrency', 'seticon', 'setboticon', 'setlink', 'setbotlink',
       'setbotname', 'setname', 'setbotowner', 'setowner', 'setimage', 'setpfp', 'setprefix',
       'setbotprefix', 'setstatus', 'setusername', 'piedra', 'papel', 'tijera',
-      'serbot', 'code', 'qr', 'bots', 'stopbot', 'deletesession', 'reconectar', 'restartbots'
+      'codepremium', 'serbot', 'code', 'qr', 'bots', 'subbots', 'stopbot', 'deletesession', 'reconectar', 'restartbots'
     ];
     if (!isOwner && !cmds.includes(command)) return;
   }
