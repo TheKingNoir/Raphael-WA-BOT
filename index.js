@@ -13,6 +13,7 @@ import cmdsLoader from '#core/cmdsLoader';
 import db from "#db";
 import { loadCharactersCache, getSharesCache } from "./core/dataCache.js";
 import { handlePendingPairing, autoReconnectSubbots, startExpirationWatcher, shutdownSubbots } from "./core/subbots.js";
+import { startWebApi, stopWebApi } from "./core/webApi.js";
 import NodeCache from "node-cache";
 import { Boom } from "@hapi/boom";
 
@@ -312,10 +313,12 @@ if (typeof cleanCacheInterval?.unref === 'function') cleanCacheInterval.unref();
   loadCharactersCache();
   getSharesCache();
   await cmdsLoader();
+  startWebApi();
   await startBot();
 })();
 
 function shutdownDB() {
+  try { stopWebApi(); } catch {}
   try { shutdownSubbots(); } catch {}
   try { db.flushDirty?.(); } catch {}
   try { db.db.close(); } catch {}
