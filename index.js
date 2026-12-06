@@ -12,6 +12,7 @@ import { smsg, deleteCachedMeta, createMessageCache, patchGroupMetadata, getRawM
 import cmdsLoader from '#core/cmdsLoader';
 import db from "#db";
 import { loadCharactersCache, getSharesCache } from "./core/dataCache.js";
+import { handlePendingPairing, autoReconnectSubbots, startExpirationWatcher, shutdownSubbots } from "./core/subbots.js";
 import NodeCache from "node-cache";
 import { Boom } from "@hapi/boom";
 
@@ -130,6 +131,7 @@ let bootTime = Date.now();
 let reconexion = 0;
 let botReady = false;
 let isRestarting = false;
+let subbotsBooted = false;
 const retriesLimit = 10;
 
 function remove(sock) {
@@ -215,6 +217,7 @@ export async function startBot() {
           if ((msg.messageTimestamp * 1000) < bootTime) continue;
           if (msg.message.ephemeralMessage) msg.message = msg.message.ephemeralMessage.message;
           const m = await smsg(sock, msg, msgCache);
+          if (await handlePendingPairing(sock, m)) continue;
           if (typeof main === 'function') main(sock, m, messages).catch(err => log.error('[ ✰ ]  Main Owner »', err?.stack || err?.message || err));
         } catch (err) {
           log.error('Error:', err?.stack || err?.message || err);
@@ -241,6 +244,11 @@ export async function startBot() {
         log.success(`[ ✰ ]  Conectado a: ${userName}`);
         if (!botReady) {
           botReady = true;
+        }
+        if (!subbotsBooted) {
+          subbotsBooted = true;
+          startExpirationWatcher();
+          autoReconnectSubbots().catch(e => log.error(`SubBots boot → ${e?.message || e}`));
         }
       }
       if (isNewLogin) log.info("Nuevo dispositivo detectado");
@@ -308,6 +316,7 @@ if (typeof cleanCacheInterval?.unref === 'function') cleanCacheInterval.unref();
 })();
 
 function shutdownDB() {
+  try { shutdownSubbots(); } catch {}
   try { db.flushDirty?.(); } catch {}
   try { db.db.close(); } catch {}
   try { authClose?.(); } catch {}
