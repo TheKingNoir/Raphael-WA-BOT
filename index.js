@@ -1,7 +1,20 @@
+import dns from 'dns';
+dns.setDefaultResultOrder('ipv4first');
+
 import "./settings.js";
 import main from '#main';
 import events from '#events';
-import makeWASocket, { Browsers, makeCacheableSignalKeyStore, fetchLatestBaileysVersion, jidDecode, DisconnectReason, isJidBroadcast, isJidStatusBroadcast, isJidNewsletter, useSqliteAuthState } from 'baileys';
+import makeWASocket, {
+  Browsers,
+  makeCacheableSignalKeyStore,
+  fetchLatestBaileysVersion,
+  jidDecode,
+  DisconnectReason,
+  isJidBroadcast,
+  isJidStatusBroadcast,
+  isJidNewsletter,
+  useSqliteAuthState
+} from 'baileys';
 import pino from "pino";
 import qrcode from "qrcode-terminal";
 import chalk from "chalk";
@@ -116,8 +129,11 @@ if (methodCodeQR) {
 
 const logger = pino({ level: "silent" });
 const versionCache = { value: null, expiresAt: 0 };
-async function getVersion() {
-  if (versionCache.value && Date.now() < versionCache.expiresAt) return versionCache.value;
+
+async function getVersion(forceRefresh = false) {
+  if (!forceRefresh && versionCache.value && Date.now() < versionCache.expiresAt) {
+    return versionCache.value;
+  }
   try {
     const latest = await fetchLatestBaileysVersion();
     versionCache.value = latest.version;
@@ -131,8 +147,10 @@ async function getVersion() {
 let bootTime = Date.now();
 let reconexion = 0;
 let botReady = false;
+let hasConnectedOnce = false;
 let isRestarting = false;
 let subbotsBooted = false;
+let reconnectTimer = null;
 const retriesLimit = 10;
 
 function remove(sock) {
@@ -143,17 +161,20 @@ function remove(sock) {
   try { sock.msgRetryCounterCache?.close(); } catch {}
 }
 
-export async function startBot() {
+export async function startBot(forceVersionRefresh = false) {
   if (isRestarting) return;
   isRestarting = true;
-  bootTime = Date.now();
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
 
   try {
     if (authClose) { try { authClose(); } catch {} authClose = null; }
     fs.mkdirSync('./Sessions/Owner', { recursive: true });
     const { state, saveCreds, close } = await useSqliteAuthState({ dbPath: './Sessions/Owner/creds.db' });
     authClose = close;
-    const version = await getVersion();
+    const version = await getVersion(forceVersionRefresh);
     console.info = () => {};
     console.debug = () => {};
     const msgCache = createMessageCache(3000);
@@ -170,8 +191,10 @@ export async function startBot() {
       fireInitQueries: false,
       generateHighQualityLinkPreview: false,
       shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidStatusBroadcast(jid) || isJidNewsletter(jid),
-      keepAliveIntervalMs: 30000,
+      keepAliveIntervalMs: 15000,
       connectTimeoutMs: 20000,
+      defaultQueryTimeoutMs: 20000,
+      retryRequestDelayMs: 1500,
       transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },
       emitOwnEvents: false,
       msgRetryCounterCache,
@@ -229,6 +252,7 @@ export async function startBot() {
     sock.ev.on("groups.update", (updates) => { for (const update of updates) deleteCachedMeta(update.id); });
     try { await events(sock); } catch (err) { log.error(`[ EVENT ERROR ] → ${err}`); }
 
+    let closedHandled = false;
     sock.ev.on("connection.update", connectionUpdate);
     async function connectionUpdate(update) {
       const { qr, connection, lastDisconnect, isNewLogin } = update;
@@ -238,7 +262,8 @@ export async function startBot() {
       }
 
       if (connection === "open") {
-        bootTime = Date.now();
+        bootTime = hasConnectedOnce ? (Date.now() - 8000) : Date.now();
+        hasConnectedOnce = true;
         reconexion = 0;
         isRestarting = false;
         const userName = sock.user?.name || "Desconocido";
@@ -255,8 +280,11 @@ export async function startBot() {
       if (isNewLogin) log.info("Nuevo dispositivo detectado");
 
       if (connection === "close") {
+        if (closedHandled) return;
+        closedHandled = true;
         remove(sock);
         const reason = new Boom(lastDisconnect?.error)?.output?.statusCode || 0;
+
         if ([DisconnectReason.loggedOut, DisconnectReason.forbidden, DisconnectReason.multideviceMismatch].includes(reason)) {
           log.warn(`Principal desvinculado (${reason}) — limpiando sesión...`);
           botReady = false;
@@ -274,33 +302,39 @@ export async function startBot() {
           botReady = false;
           clearSession();
           isRestarting = false;
-          setTimeout(startBot, 5000);
+          reconnectTimer = setTimeout(() => startBot(true), 3000);
           return;
         }
+
         reconexion++;
         if (reconexion > retriesLimit) {
-          log.error(`Demasiados reintentos (${retriesLimit}), sesión posiblemente corrupta...`);
+          log.error(`Demasiados reintentos (${retriesLimit}), reiniciando proceso sin borrar sesión...`);
           botReady = false;
           reconexion = 0;
           isRestarting = false;
-          clearSession();
+          shutdownDB();
           process.exit(1);
         }
+
+        const needRefreshVersion = reason === 405;
+        if (needRefreshVersion) versionCache.expiresAt = 0;
+
+        const delayMs = Math.min(2500 * Math.max(1, reconexion), 15000);
         const reasonMessages = {
-          [DisconnectReason.connectionLost]: "Se perdió la conexión al servidor, intentando reconectar...",
-          [DisconnectReason.connectionClosed]: "Conexión cerrada, intentando reconectarse...",
-          [DisconnectReason.restartRequired]: "Es necesario reiniciar...",
-          [DisconnectReason.timedOut]: "Tiempo de conexión agotado, intentando reconectarse...",
+          [DisconnectReason.connectionLost]: `Se perdió la conexión al servidor, reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
+          [DisconnectReason.connectionClosed]: `Conexión cerrada, reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
+          [DisconnectReason.restartRequired]: `Reinicio requerido, reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
+          [DisconnectReason.timedOut]: `Tiempo de conexión agotado (408), reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
         };
-        log.warn(reasonMessages[reason] || `Desconexión (${reason}), reconectando en 5s...`);
+        log.warn(reasonMessages[reason] || `Desconexión (${reason}), reconectando en ${(delayMs / 1000).toFixed(1)}s...`);
         isRestarting = false;
-        setTimeout(startBot, 5000);
+        reconnectTimer = setTimeout(() => startBot(needRefreshVersion), delayMs);
       }
     }
   } catch (err) {
     isRestarting = false;
     log.error(`Error al iniciar startBot → ${err?.stack || err?.message || err}`);
-    setTimeout(startBot, 5000);
+    reconnectTimer = setTimeout(() => startBot(false), 5000);
   }
 }
 
@@ -318,6 +352,10 @@ if (typeof cleanCacheInterval?.unref === 'function') cleanCacheInterval.unref();
 })();
 
 function shutdownDB() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
   try { stopWebApi(); } catch {}
   try { shutdownSubbots(); } catch {}
   try { db.flushDirty?.(); } catch {}
