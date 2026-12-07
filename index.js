@@ -1,13 +1,10 @@
-import dns from 'dns';
-dns.setDefaultResultOrder('ipv4first');
-
 import "./settings.js";
 import main from '#main';
 import events from '#events';
 import makeWASocket, {
   Browsers,
   makeCacheableSignalKeyStore,
-  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   jidDecode,
   DisconnectReason,
   isJidBroadcast,
@@ -135,11 +132,11 @@ async function getVersion(forceRefresh = false) {
     return versionCache.value;
   }
   try {
-    const latest = await fetchLatestBaileysVersion();
+    const latest = await fetchLatestWaWebVersion();
     versionCache.value = latest.version;
     versionCache.expiresAt = Date.now() + 60 * 60 * 1000;
   } catch (e) {
-    if (!versionCache.value) versionCache.value = [2, 3000, 1033105955];
+    if (!versionCache.value) versionCache.value = [2, 3000, 1057788672];
   }
   return versionCache.value;
 }
