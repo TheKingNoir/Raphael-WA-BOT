@@ -74,24 +74,39 @@ function readBody(req, maxBytes = 8 * 1024 * 1024) {
 
 function syncConfigToSqlite(phone, { botName, prefix, menuImage }) {
   try {
-    const botJid = `${cleanNumber(phone)}@s.whatsapp.net`;
+    const clean = normalizeSubbotPhone(phone);
+    if (!clean) return;
+    const botJid = `${clean}@s.whatsapp.net`;
+
+    // Asegura que la fila exista en SQLite antes de actualizar
+    if (typeof db.getSettings === 'function') {
+      db.getSettings(botJid);
+    }
+
     const patch = {};
     if (typeof botName === 'string' && botName.trim()) {
       patch.botname = botName.trim();
       patch.namebot = botName.trim();
     }
     if (typeof prefix === 'string' && prefix.trim()) {
-      patch.prefix = prefix.trim();
+      // Guardar como array para que getSettings() lo parsee bien con JSON.parse
+      patch.prefix = [prefix.trim()];
     }
-    if (typeof menuImage === 'string') {
+    if (typeof menuImage === 'string' && menuImage.trim()) {
+      // Solo columna válida en la tabla settings
       patch.banner = menuImage.trim();
-      patch.menuImage = menuImage.trim();
-      patch.icon = menuImage.trim();
     }
+
     if (Object.keys(patch).length > 0 && typeof db.setSettings === 'function') {
       db.setSettings(botJid, patch);
+      // Fuerza escritura inmediata a disco sin esperar los 5s
+      if (typeof db.flushDirty === 'function') {
+        db.flushDirty(`set:${botJid}`);
+      }
     }
-  } catch {}
+  } catch (err) {
+    console.error('[syncConfigToSqlite]', err);
+  }
 }
 
 function isPhoneConnected(phone) {
@@ -298,6 +313,10 @@ async function handleRequest(req, res) {
       const dbCfg = db.getSettings(botJid) || {};
       const tokenCfg = getSubbotConfig(clean);
 
+      const dbPrefix = Array.isArray(dbCfg.prefix)
+        ? (dbCfg.prefix[0] || '')
+        : (typeof dbCfg.prefix === 'string' ? dbCfg.prefix : '');
+
       return sendJson(res, 200, {
         ok: true,
         phone: clean,
@@ -306,10 +325,8 @@ async function handleRequest(req, res) {
         remaining: formatRemaining(token.expiresAt),
         config: {
           botName: dbCfg.botname || dbCfg.namebot || tokenCfg.botName || 'Raphael Bot',
-          prefix: (dbCfg.prefix !== undefined && dbCfg.prefix !== null && dbCfg.prefix !== '')
-            ? String(dbCfg.prefix)
-            : (tokenCfg.prefix || '!'),
-          menuImage: dbCfg.banner || dbCfg.menuImage || tokenCfg.menuImage || ''
+          prefix: dbPrefix || tokenCfg.prefix || '!',
+          menuImage: dbCfg.banner || tokenCfg.menuImage || ''
         }
       });
     }
