@@ -53,7 +53,6 @@ const log = {
   err: (msg) => console.log(chalk.bgRed.white.bold('[ SUB-BOT ✘ ]'), chalk.redBright(msg))
 };
 
-// Genera un código de 8 caracteres: RAPH + 4 aleatorios (sin caracteres ambiguos)
 function generateCustomPairingCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
@@ -64,7 +63,6 @@ function generateCustomPairingCode() {
   return `RAPH${suffix}`;
 }
 
-// Botón nativo cta_copy usando la estructura exacta que funciona en grupos y privado
 export async function sendCopyButton(sock, jid, {
   title = '',
   body = '',
@@ -142,8 +140,10 @@ export function normalizeSubbotPhone(input) {
   return s;
 }
 
-async function getBaileysVersion() {
-  if (versionCache.value && Date.now() < versionCache.expiresAt) return versionCache.value;
+async function getBaileysVersion(forceRefresh = false) {
+  if (!forceRefresh && versionCache.value && Date.now() < versionCache.expiresAt) {
+    return versionCache.value;
+  }
   try {
     const latest = await fetchLatestBaileysVersion();
     versionCache.value = latest.version;
@@ -197,7 +197,9 @@ export async function startSubbot({
   isPairing = false,
   onCode = null,
   onOpen = null,
-  onFail = null
+  onFail = null,
+  retries = 0,
+  forceVersionRefresh = false
 }) {
   const clean = normalizeSubbotPhone(phone);
   if (!clean || clean.length < 10 || clean.length > 15) {
@@ -220,7 +222,7 @@ export async function startSubbot({
     dbPath: path.join(sessionDir, 'creds.db')
   });
 
-  const version = await getBaileysVersion();
+  const version = await getBaileysVersion(forceVersionRefresh);
   const msgCache = createMessageCache(2000);
   const msgRetryCounterCache = new NodeCache({ stdTTL: 3600, checkperiod: 600, useClones: false });
 
@@ -236,8 +238,10 @@ export async function startSubbot({
     fireInitQueries: false,
     generateHighQualityLinkPreview: false,
     shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidStatusBroadcast(jid) || isJidNewsletter(jid),
-    keepAliveIntervalMs: 30000,
+    keepAliveIntervalMs: 15000,
     connectTimeoutMs: 20000,
+    defaultQueryTimeoutMs: 20000,
+    retryRequestDelayMs: 1500,
     transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },
     emitOwnEvents: false,
     msgRetryCounterCache,
@@ -275,9 +279,10 @@ export async function startSubbot({
     bootTime: Date.now(),
     ready: false,
     stopping: false,
+    closedHandled: false,
     isPairingPending: isPairing,
     notifiedResult: false,
-    retries: 0,
+    retries,
     pairingTimer: null,
     reconnectTimer: null
   };
@@ -293,7 +298,6 @@ export async function startSubbot({
     }
   };
 
-  // Solicitar código personalizado RAPH + 4 aleatorios
   if (isPairing && !state.creds.registered) {
     setTimeout(async () => {
       try {
@@ -311,7 +315,6 @@ export async function startSubbot({
       }
     }, 3000);
 
-    // Timeout de 2 minutos si no vinculan
     entry.pairingTimer = setTimeout(async () => {
       if (!entry.ready && !entry.stopping) {
         log.warn(`Tiempo de vinculación expirado para +${clean}`);
@@ -356,7 +359,7 @@ export async function startSubbot({
         clearTimeout(entry.pairingTimer);
         entry.pairingTimer = null;
       }
-      entry.bootTime = Date.now();
+      entry.bootTime = entry.isPairingPending ? Date.now() : (Date.now() - 8000);
       entry.retries = 0;
       entry.ready = true;
       entry.isPairingPending = false;
@@ -373,7 +376,8 @@ export async function startSubbot({
     }
 
     if (connection === 'close') {
-      if (entry.stopping) return;
+      if (entry.stopping || entry.closedHandled) return;
+      entry.closedHandled = true;
       entry.ready = false;
       syncGlobalConns();
       destroySocket(sock);
@@ -427,21 +431,24 @@ export async function startSubbot({
             log.err(`Error completando vinculación +${clean}: ${e?.message || e}`);
             await notifyFailOnce(`Error al finalizar la conexión: ${e?.message || e}`);
           });
-        }, 2000);
+        }, 1500);
         return;
       }
 
-      entry.retries += 1;
-      if (entry.retries > 6) {
-        log.err(`+${clean} superó los reintentos máximos.`);
-        if (entry.isPairingPending) {
-          await notifyFailOnce('Se superó el límite de reintentos al intentar conectar.');
-        }
+      const nextRetries = entry.retries + 1;
+      if (entry.isPairingPending && nextRetries > 6) {
+        log.err(`+${clean} superó los reintentos máximos de vinculación.`);
+        await notifyFailOnce('Se superó el límite de reintentos al intentar conectar.');
         activeSubbots.delete(clean);
         return;
       }
 
-      log.warn(`+${clean} desconectado (${reason}), reconectando en 5s...`);
+      const needRefreshVersion = reason === 405;
+      if (needRefreshVersion) versionCache.expiresAt = 0;
+
+      const delayMs = Math.min(2500 * Math.max(1, nextRetries), 15000);
+      log.warn(`+${clean} desconectado (${reason}), reconectando en ${(delayMs / 1000).toFixed(1)}s...`);
+
       entry.reconnectTimer = setTimeout(() => {
         if (entry.stopping) return;
         startSubbot({
@@ -449,11 +456,13 @@ export async function startSubbot({
           tokenCode: entry.tokenCode,
           isPairing: false,
           onOpen: entry.isPairingPending ? onOpen : null,
-          onFail: entry.isPairingPending ? onFail : null
+          onFail: entry.isPairingPending ? onFail : null,
+          retries: nextRetries,
+          forceVersionRefresh: needRefreshVersion
         }).catch(e =>
           log.err(`Error reconectando +${clean}: ${e?.message || e}`)
         );
-      }, 5000);
+      }, delayMs);
     }
   });
 
@@ -497,6 +506,8 @@ export function startExpirationWatcher() {
 export function shutdownSubbots() {
   for (const entry of activeSubbots.values()) {
     entry.stopping = true;
+    if (entry.pairingTimer) clearTimeout(entry.pairingTimer);
+    if (entry.reconnectTimer) clearTimeout(entry.reconnectTimer);
     destroySocket(entry.sock);
     try { entry.authClose?.(); } catch {}
   }
@@ -519,8 +530,6 @@ export function getActiveSubbots() {
   }
   return list;
 }
-
-// --- Flujo interactivo de 2 pasos para !codepremium ---
 
 export function setPendingPairing(chat, sender, tokenCode) {
   const key = `${chat}|${sender}`;
