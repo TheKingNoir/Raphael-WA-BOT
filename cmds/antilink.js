@@ -15,11 +15,11 @@ function extractFullText(msg) {
   return msg.text || '';
 }
 
-export async function before({ msg, sock, groupMetadata, participants, isAdmins, isBotAdmins }) {
+export async function before({ msg, sock, groupMetadata, isAdmins, isBotAdmins, isOwner }) {
   const text = extractFullText(msg);
   if (!msg.isGroup || !text) return;
-  if (msg.isBot) return;
-  if (!groupMetadata) return;
+  if (msg.isBot || msg.fromMe) return;
+  if (!groupMetadata || !sock?.user?.id) return;
   const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
   const chat = db.getChat(msg.chat) || {};
   const settings = db.getSettings(botId) || {};
@@ -28,17 +28,24 @@ export async function before({ msg, sock, groupMetadata, participants, isAdmins,
   const isGroupLink = linkRegex.test(text);
   const hasAllowedLink = global.links?.channel && text.includes(global.links.channel);
   const command = (msg.command || '').toLowerCase();
-  if (hasAllowedLink || !isGroupLink || !chat?.antilinks || isAdmins || !isBotAdmins) return;
+  if (hasAllowedLink || !isGroupLink || !chat?.antilinks || isAdmins || isOwner || !isBotAdmins) return;
   if (/chat\.whatsapp\.com\//i.test(text)) {
     const ownCode = await sock.groupInviteCode(msg.chat).catch(() => null);
     if (ownCode && text.includes(`chat.whatsapp.com/${ownCode}`)) return;
   }
-  await sock.sendMessage(msg.chat, { delete: { remoteJid: msg.chat, fromMe: false, id: msg.key.id, participant: msg.key.participant }});
+  await sock.sendMessage(msg.chat, {
+    delete: {
+      remoteJid: msg.chat,
+      fromMe: false,
+      id: msg.key.id,
+      participant: msg.key.participant || msg.sender
+    }
+  }).catch(() => {});
   if (command !== 'invite') {
     const isChannelLink = /whatsapp\.com\/channel\//i.test(text);
     const user = db.getUser(msg.sender);
     const userName = user?.name || 'Usuario';
-    await sock.reply(msg.chat, `> ꕥ Se ha eliminado a *${userName}* del grupo por \`Anti-Link\`, no permitimos enlaces de *${isChannelLink ? 'canales' : 'otros grupos'}*.`, null);
-    await sock.groupParticipantsUpdate(msg.chat, [msg.sender], 'remove');
+    await sock.reply(msg.chat, `> ꕥ Se ha eliminado a *${userName}* del grupo por \`Anti-Link\`, no permitimos enlaces de *${isChannelLink ? 'canales' : 'otros grupos'}*.`, null).catch(() => {});
+    await sock.groupParticipantsUpdate(msg.chat, [msg.sender], 'remove').catch(() => {});
   }
 }
