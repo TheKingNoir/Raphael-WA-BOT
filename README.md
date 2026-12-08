@@ -8,18 +8,18 @@
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/WhatsApp-Baileys-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Baileys" />
   <img src="https://img.shields.io/badge/Database-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
-  <img src="https://img.shields.io/badge/Process-PM2-2B037A?style=for-the-badge&logo=pm2&logoColor=white" alt="PM2" />
+  <img src="https://img.shields.io/badge/Process-PM2-2B037A?style=for-the-badge&logo=gnubash&logoColor=white" alt="PM2" />
 </p>
 
 <p>
   <a href="https://raphaelbot.com/">
     <img src="https://img.shields.io/badge/Web%20Oficial-raphaelbot.com-0ea5e9?style=flat-square&logo=googlechrome&logoColor=white" alt="Web Oficial" />
   </a>
-  <a href="https://github.com/TheKingNoir/Raphael-WA-BOT">
+  <a href="https://github.com/TheKingNoir/Raphael-WA-BOT/stargazers">
     <img src="https://img.shields.io/github/stars/TheKingNoir/Raphael-WA-BOT?style=flat-square&color=f59e0b" alt="Stars" />
   </a>
-  <a href="https://github.com/TheKingNoir/Raphael-WA-BOT/network/members">
-    <img src="https://img.shields.io/github/forks/TheKingNoir/Raphael-WA-BOT?style=flat-square&color=6366f1" alt="Forks" />
+  <a href="https://github.com/TheKingNoir/Raphael-WA-BOT/fork">
+    <img src="https://img.shields.io/badge/GitHub-Fork-6366f1?style=flat-square&logo=github&logoColor=white" alt="Fork" />
   </a>
 </p>
 
@@ -159,11 +159,10 @@ npm install
 pm2 restart raphael
 ```
 
-> Si solo quieres actualizar un archivo específico en producción:
-> 
+Si solo quieres actualizar un archivo específico en producción:
+
 ```bash
-> git fetch origin && git checkout origin/main -- archivo.js && pm2 restart raphael
-> 
+git fetch origin && git checkout origin/main -- archivo.js && pm2 restart raphael
 ```
 
 ---
