@@ -4,13 +4,6 @@ import moment from 'moment-timezone';
 import db from '#db';
 import fs from 'fs';
 
-function getGroupAdmins(participants) {
-  return (participants ?? [])
-    .filter(p => p.admin === 'admin' || p.admin === 'superadmin')
-    .map(p => p.id)
-    .filter(Boolean);
-}
-
 function resolveEventParticipant(p, sock) {
   if (typeof p === 'string') return resolveJidSync(p, sock) || p;
   return resolveParticipantJid(p, sock) || normalizeJid(p.id || p.phoneNumber || p.jid || p.lid || '') || '';
@@ -19,31 +12,40 @@ function resolveEventParticipant(p, sock) {
 export default async (sock) => {
   sock.ev.on('group-participants.update', async (anu) => {
     try {
+      if (!sock?.user?.id) return;
       if (['add', 'remove', 'leave', 'promote', 'demote'].includes(anu.action)) {
         deleteCachedMeta(anu.id);
       }
 
-      const metadata = await (async () => {
-        const cached = getCachedMeta(anu.id);
-        if (cached) return cached;
-
-        for (let i = 0; i < 3; i++) {
-          const m = await sock.groupMetadata(anu.id).catch(() => null);
-          if (m) {
-            setCachedMeta(anu.id, m);
-            return m;
-          }
-          await new Promise(r => setTimeout(r, 1500));
-        }
-
-        return null;
-      })();
-
-      const groupAdmins = metadata ? getGroupAdmins(metadata.participants) : [];
       const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
       const chat = db.getChat(anu.id) || {};
       const settings = db.getSettings(botId) || {};
       const primaryBotId = chat?.primaryBot;
+      const isSelf = Boolean(settings.self) || Boolean(chat.isMute);
+      if (isSelf) return;
+
+      const isAllowedBot = !primaryBotId || primaryBotId === botId;
+      const shouldWelcome = anu.action === 'add' && Boolean(chat?.welcome) && isAllowedBot;
+      const shouldGoodbye = (anu.action === 'remove' || anu.action === 'leave') && Boolean(chat?.goodbye) && isAllowedBot;
+      const isLeaving = anu.action === 'remove' || anu.action === 'leave';
+
+      if (!shouldWelcome && !shouldGoodbye && !isLeaving) return;
+
+      const metadata = (shouldWelcome || shouldGoodbye)
+        ? await (async () => {
+            const cached = getCachedMeta(anu.id);
+            if (cached) return cached;
+            for (let i = 0; i < 3; i++) {
+              const m = await sock.groupMetadata(anu.id).catch(() => null);
+              if (m) {
+                setCachedMeta(anu.id, m);
+                return m;
+              }
+              await new Promise(r => setTimeout(r, 1500));
+            }
+            return null;
+          })()
+        : null;
 
       const now = new Date();
       const colombianTime = new Date(
@@ -60,38 +62,26 @@ export default async (sock) => {
 
       const tiempo2 = moment.tz('America/Bogota').format('hh:mm A');
       const memberCount = metadata?.participants?.length || 0;
-      const isSelf = (settings.self ?? false) || (chat.isMute ?? false);
 
-      if (isSelf) return;
-
-      for (const p of anu.participants) {
+      for (const p of anu.participants || []) {
         const jid = resolveEventParticipant(p, sock);
         if (!jid) continue;
 
         const phone = jid.split('@')[0];
 
-        const pp = await sock
-          .profilePictureUrl(jid, 'image')
-          .catch(() => 'https://files.yuki-wabot.my.id/cdn/2PVh.jpeg');
+        if (shouldWelcome && metadata) {
+          const pp = await sock
+            .profilePictureUrl(jid, 'image')
+            .catch(() => 'https://files.yuki-wabot.my.id/cdn/2PVh.jpeg');
 
-        if (
-          anu.action === 'add' &&
-          chat?.welcome &&
-          (!primaryBotId || primaryBotId === botId)
-        ) {
-          if (!metadata) continue;
-
-          let caption;
-
-          if (chat.sWelcome && chat.sWelcome.trim() !== '') {
-            caption = chat.sWelcome
-              .replace(/@user/g, `@${phone}`)
-              .replace(/@group/g, metadata.subject)
-              .replace(/@desc/g, metadata.desc || 'Sin descripción')
-              .replace(/@members/g, memberCount)
-              .replace(/@time/g, `${tiempo} ${tiempo2}`);
-          } else {
-            caption = `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
+          const caption = (chat.sWelcome && chat.sWelcome.trim() !== '')
+            ? chat.sWelcome
+                .replace(/@user/g, `@${phone}`)
+                .replace(/@group/g, metadata.subject)
+                .replace(/@desc/g, metadata.desc || 'Sin descripción')
+                .replace(/@members/g, memberCount)
+                .replace(/@time/g, `${tiempo} ${tiempo2}`)
+            : `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
 ┊「 *Bienvenidx 🪽* 」
 ┊───────✧₊∘℘∘₊✧───────
 ┊ *👤 USUARIO:* @${phone}
@@ -102,7 +92,6 @@ export default async (sock) => {
 ┊ ───────✧₊∘℘∘₊✧───────
 ╰─────────────────────╯
 ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©`;
-          }
 
           await sock.sendMessage(anu.id, {
             image: typeof pp === 'string' ? { url: pp } : pp,
@@ -119,24 +108,19 @@ export default async (sock) => {
           }
         }
 
-        if (
-          (anu.action === 'remove' || anu.action === 'leave') &&
-          chat?.goodbye &&
-          (!primaryBotId || primaryBotId === botId)
-        ) {
-          if (!metadata) continue;
+        if (shouldGoodbye && metadata) {
+          const pp = await sock
+            .profilePictureUrl(jid, 'image')
+            .catch(() => 'https://files.yuki-wabot.my.id/cdn/2PVh.jpeg');
 
-          let caption;
-
-          if (chat.sGoodbye && chat.sGoodbye.trim() !== '') {
-            caption = chat.sGoodbye
-              .replace(/@user/g, `@${phone}`)
-              .replace(/@group/g, metadata.subject)
-              .replace(/@desc/g, metadata.desc || 'Sin descripción')
-              .replace(/@members/g, memberCount)
-              .replace(/@time/g, `${tiempo} ${tiempo2}`);
-          } else {
-            caption = `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
+          const caption = (chat.sGoodbye && chat.sGoodbye.trim() !== '')
+            ? chat.sGoodbye
+                .replace(/@user/g, `@${phone}`)
+                .replace(/@group/g, metadata.subject)
+                .replace(/@desc/g, metadata.desc || 'Sin descripción')
+                .replace(/@members/g, memberCount)
+                .replace(/@time/g, `${tiempo} ${tiempo2}`)
+            : `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
 ┊「 *HASTA PRONTO 🪽* 」
 ┊───────✧₊∘℘∘₊✧───────
 ┊ *👤 USUARIO:* @${phone}
@@ -147,7 +131,6 @@ export default async (sock) => {
 ┊ ───────✧₊∘℘∘₊✧───────
 ╰─────────────────────╯
 ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©`;
-          }
 
           await sock.sendMessage(anu.id, {
             image: typeof pp === 'string' ? { url: pp } : pp,
@@ -156,31 +139,13 @@ export default async (sock) => {
           });
         }
 
-        if (anu.action === 'remove' || anu.action === 'leave') {
+        if (isLeaving) {
           const user = db.getChatUser(anu.id, jid);
-
           if (user && typeof user.afk === 'number' && user.afk > -1) {
             db.setChatUser(anu.id, jid, 'afk', -1);
             db.setChatUser(anu.id, jid, 'afkReason', '');
           }
         }
-
-        // Promote y demote desactivados intencionalmente.
-        // if (anu.action === 'promote' && chat?.alerts && (!primaryBotId || primaryBotId === botId)) {
-        //   const authorJid = normalizeJid(anu.author) || anu.author;
-        //   await sock.sendMessage(anu.id, {
-        //     text: `「 👑 」 *@${phone}* ha sido promovido a Administrador por *@${authorJid.split('@')[0]}.*`,
-        //     mentions: [jid, authorJid, ...groupAdmins]
-        //   });
-        // }
-
-        // if (anu.action === 'demote' && chat?.alerts && (!primaryBotId || primaryBotId === botId)) {
-        //   const authorJid = normalizeJid(anu.author) || anu.author;
-        //   await sock.sendMessage(anu.id, {
-        //     text: `「 ⬇️ 」 *@${phone}* ha sido degradado de Administrador por *@${authorJid.split('@')[0]}.*`,
-        //     mentions: [jid, authorJid, ...groupAdmins]
-        //   });
-        // }
       }
     } catch (err) {
       console.log(chalk.gray(`[ EVENT ERROR ]  → ${err}`));
