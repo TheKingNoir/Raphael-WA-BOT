@@ -1,51 +1,61 @@
 import db from '#db';
-export async function before({ msg, sock, groupMetadata, participants, isAdmins, isBotAdmins }) {
+
+function normalizeParticipant(jid, fallback) {
+  if (!jid) return fallback;
+  if (jid.endsWith('@lid')) return jid;
+  if (/:\d+@/i.test(jid)) {
+    const [user, rest] = jid.split(':');
+    const domain = rest?.split('@')[1] || 's.whatsapp.net';
+    return `${user}@${domain}`;
+  }
+  return jid;
+}
+
+export async function before({ msg, sock, groupMetadata, isAdmins, isBotAdmins, isOwner }) {
   if (!msg.isGroup) return;
-  if (msg.isBot) return;
+  if (msg.isBot || msg.fromMe) return;
+  if (!groupMetadata || !sock?.user?.id) return;
   const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-  if (!groupMetadata) return;
-  const botSettings = db.getSettings(botId);
+  const botSettings = db.getSettings(botId) || {};
   const isSelf = botSettings.self ?? 0;
   if (isSelf) return;
-  const chat = db.getChat(msg.chat);
+  const chat = db.getChat(msg.chat) || {};
   const isEstado = msg.quoted?.groupStatusMentionMessage || msg.quoted?.type === 'groupStatusMentionMessage' || msg.message?.groupStatusMentionMessage || (msg.message?.extendedTextMessage?.contextInfo?.quotedMessage?.groupStatusMentionMessage);
-  if (!isEstado || !chat?.antistatus || isAdmins || !isBotAdmins) return;
+  if (!isEstado || !chat?.antistatus || isAdmins || isOwner || !isBotAdmins) return;
   try {
     let deleteObj = null;
-    let participantToUse = null;
     if (msg.quoted && (msg.quoted.groupStatusMentionMessage || msg.quoted.type === 'groupStatusMentionMessage')) {
       const quotedKey = msg.quoted.key;
-      participantToUse = quotedKey.participantAlt || (quotedKey.participant ? quotedKey.participant.split(':')[0] + '@s.whatsapp.net' : msg.sender);
+      const participantToUse = quotedKey.participantAlt || normalizeParticipant(quotedKey.participant, msg.sender);
       deleteObj = { remoteJid: msg.chat, fromMe: false, id: quotedKey.id, participant: participantToUse };
     } else if (msg.message?.groupStatusMentionMessage) {
-      participantToUse = msg.key.participantAlt || (msg.key.participant ? msg.key.participant.split(':')[0] + '@s.whatsapp.net' : msg.sender);
+      const participantToUse = msg.key.participantAlt || normalizeParticipant(msg.key.participant, msg.sender);
       deleteObj = { remoteJid: msg.chat, fromMe: false, id: msg.key.id, participant: participantToUse };
     } else if (msg.message?.extendedTextMessage?.contextInfo) {
       const contextInfo = msg.message.extendedTextMessage.contextInfo;
-      if (contextInfo.quotedMessage?.groupStatusMentionMessage || contextInfo.stanzaId) {
-        participantToUse = (contextInfo.participant ? contextInfo.participant.split(':')[0] + '@s.whatsapp.net' : null) || msg.sender;
+      if (contextInfo.quotedMessage?.groupStatusMentionMessage && contextInfo.stanzaId) {
+        const participantToUse = normalizeParticipant(contextInfo.participant, msg.sender);
         deleteObj = { remoteJid: msg.chat, fromMe: false, id: contextInfo.stanzaId, participant: participantToUse };
       }
     }
     if (deleteObj) {
       await sock.sendMessage(msg.chat, { delete: deleteObj }).catch(err => console.error('Error al borrar status:', err));
-      const currentParticipant = msg.key.participantAlt || (msg.key.participant ? msg.key.participant.split(':')[0] + '@s.whatsapp.net' : msg.sender);
+      const currentParticipant = msg.key.participantAlt || normalizeParticipant(msg.key.participant, msg.sender);
       const currentDeleteObj = { remoteJid: msg.chat, fromMe: false, id: msg.key.id, participant: currentParticipant };
       if (currentDeleteObj.id !== deleteObj.id) {
         await sock.sendMessage(msg.chat, { delete: currentDeleteObj }).catch(err => console.error('Error al borrar comando actual:', err));
       }
     }
     const targetId = msg.sender;
-    let user = db.getChatUser(msg.chat, targetId);
-    let warnings = user.warnings;
-    if (!Array.isArray(warnings)) warnings = [];
+    const user = db.getChatUser(msg.chat, targetId);
+    let warnings = Array.isArray(user.warnings) ? user.warnings : [];
     const now = new Date();
     const timestamp = now.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     warnings.unshift({ reason: 'Anti-Status detectado', timestamp, by: botId });
     db.setChatUser(msg.chat, targetId, 'warnings', warnings);
     const total = warnings.length;
     const warnLimit = chat.warnLimit || 3;
-    const expulsar = chat.expulsar === 1;
+    const expulsar = Boolean(chat.expulsar);
     const warningList = warnings.map((w, i) => {
       const index = total - i;
       return `\`#${index}\` » ${w.reason}\n> » Fecha: ${w.timestamp}`;
