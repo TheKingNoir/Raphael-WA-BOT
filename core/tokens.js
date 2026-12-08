@@ -34,7 +34,9 @@ function readStore() {
 
 function writeStore(data) {
   ensureStore();
-  fs.writeFileSync(TOKENS_FILE, JSON.stringify(data, null, 2));
+  const tmpFile = `${TOKENS_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2));
+  fs.renameSync(tmpFile, TOKENS_FILE);
 }
 
 export function cleanNumber(input) {
@@ -52,6 +54,7 @@ export function parseDuration(str) {
   const match = s.match(/^(\d+)\s*(m|h|d|w)$/);
   if (!match) return undefined; // Formato inválido
   const amount = parseInt(match[1], 10);
+  if (!Number.isFinite(amount) || amount <= 0) return undefined;
   const unit = match[2];
   const mult = {
     m: 60 * 1000,
@@ -129,16 +132,28 @@ export function getTokenByNumber(phoneNumber) {
   const num = cleanNumber(phoneNumber);
   if (!num) return null;
   const store = readStore();
+  let changed = false;
+  const matches = [];
+
   for (const token of Object.values(store.tokens)) {
     if (token.boundNumber === num) {
       if (token.status === 'activo' && token.expiresAt && Date.now() >= token.expiresAt) {
         token.status = 'expirado';
-        writeStore(store);
+        changed = true;
       }
-      return token;
+      matches.push(token);
     }
   }
-  return null;
+  if (changed) writeStore(store);
+  if (matches.length === 0) return null;
+
+  const active = matches
+    .filter(t => t.status === 'activo')
+    .sort((a, b) => (b.activatedAt || b.createdAt || 0) - (a.activatedAt || a.createdAt || 0));
+  if (active.length > 0) return active[0];
+
+  matches.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return matches[0];
 }
 
 export function validateTokenForPairing(code, phoneNumber = null) {
@@ -241,6 +256,8 @@ export function renewToken(code, durationStr) {
   if (durationMs === null) {
     token.durationMs = null;
     token.expiresAt = null;
+  } else if (!token.activatedAt) {
+    token.durationMs = (token.durationMs || 0) + durationMs;
   } else {
     const base = token.expiresAt && token.expiresAt > Date.now() ? token.expiresAt : Date.now();
     token.expiresAt = base + durationMs;
