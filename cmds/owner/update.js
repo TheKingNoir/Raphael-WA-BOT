@@ -18,7 +18,7 @@ function parseChanges(diffRaw) {
   });
 }
 
-const isCmd = (ruta = '') => ruta.startsWith('cmds/') && ruta.endsWith('.ts');
+const isCmd = (ruta = '') => ruta.startsWith('cmds/') && ruta.endsWith('.js');
 const toPaths = (changes) => changes.flatMap((c) => c.desde ? [c.desde, c.ruta] : [c.ruta]);
 function detail(changes) {
   return changes.map((c) => `${TIPOS[c.tipo].icon} ${TIPOS[c.tipo].label}: ${c.tipo === 'R' ? `${c.desde} → ${c.ruta}` : c.ruta}`).join('\n');
@@ -70,8 +70,8 @@ export default {
       const paths = toPaths(changes);
       if (paths.includes('package.json') || paths.includes('package-lock.json')) {
         const depMsg = await diffDependencies(git, hashBefore, hashAfter);
-        await exec('npm install', { cwd: raiz, maxBuffer: 20 * 1024 * 1024 });
-        await exec('npm prune', { cwd: raiz, maxBuffer: 20 * 1024 * 1024 });
+        await exec('npm install', { cwd: raiz, maxBuffer: 10 * 1024 * 1024 });
+        await exec('npm prune', { cwd: raiz, maxBuffer: 10 * 1024 * 1024 });
         report += '\n' + depMsg;
       }
       if (cmds.length) {
