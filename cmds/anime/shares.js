@@ -1,9 +1,6 @@
-import path from 'path';
-import { pathToFileURL } from 'url';
 import db from '#db';
-
-const { getRandomAnimeGif } = await import(pathToFileURL(path.join(process.cwd(), 'core', 'animeGifs.js')).href);
-const { getSharesCache } = await import(pathToFileURL(path.join(process.cwd(), 'core', 'dataCache.js')).href);
+import { getRandomAnimeGif } from '#core/animeGifs';
+import { getSharesCache } from '#core/dataCache';
 
 const symbols = ['♣️', '🪽'];
 function getRandomSymbol() { return symbols[Math.floor(Math.random() * symbols.length)]; }
@@ -186,42 +183,41 @@ export default {
     const fromName = db.getUser(msg.sender)?.name || '@' + msg.sender.split('@')[0];
     const toName = db.getUser(who)?.name || '@' + who.split('@')[0];
     const genero = db.getUser(msg.sender)?.genre || 'Oculto';
-    const captionText = captions[currentCommand](fromName, toName, genero);
+    const captionText = captions[currentCommand](msg.sender, who, genero);
     const caption = who !== msg.sender
       ? `\`${fromName}.\` ${captionText} \`${toName}.\` ${getRandomSymbol()}.`
       : `\`${fromName}\` ${captionText} ${getRandomSymbol()}.`;
 
     try {
-      // 1. Buscar en tu repositorio de GitHub (probando comando + todos sus alias)
       const candidates = [...new Set([command, currentCommand, ...(alias[currentCommand] || [])])];
-      let videoUrl = null;
+      let media = null;
 
       for (const candidate of candidates) {
-        const media = await getRandomAnimeGif(candidate).catch(() => null);
-        if (media?.url) {
-          videoUrl = media.url;
+        const found = await getRandomAnimeGif(candidate).catch(() => null);
+        if (found?.url) {
+          media = found;
           break;
         }
       }
 
-      // 2. Respaldo con shares.json en caché si aún no existe esa carpeta en GitHub
-      if (!videoUrl) {
+      if (!media) {
         const sharesData = getSharesCache();
         const videos = sharesData?.sfw?.[currentCommand];
         if (Array.isArray(videos) && videos.length > 0) {
-          videoUrl = videos[Math.floor(Math.random() * videos.length)];
+          media = { url: videos[Math.floor(Math.random() * videos.length)], isVideo: true };
         }
       }
 
-      if (!videoUrl) {
+      if (!media?.url) {
         return msg.reply(`《✧》 No se encontraron GIFs disponibles para *${usedPrefix + command}*.`);
       }
 
-      await sock.sendMessage(
-        msg.chat,
-        { video: { url: videoUrl }, gifPlayback: true, caption, mentions: [who, msg.sender] },
-        { quoted: msg }
-      );
+      const mentions = [...new Set([who, msg.sender].filter(Boolean))];
+      const payload = media.isVideo
+        ? { video: { url: media.url }, gifPlayback: true, caption, mentions }
+        : { image: { url: media.url }, caption, mentions };
+
+      await sock.sendMessage(msg.chat, payload, { quoted: msg });
     } catch (e) {
       await msg.reply(`> Se produjo un error inesperado al ejecutar el comando *${usedPrefix + command}*. Inténtelo de nuevo o póngase en contacto con el soporte técnico si el problema persiste.\n> [Error: *${e.message}*]`);
     }
