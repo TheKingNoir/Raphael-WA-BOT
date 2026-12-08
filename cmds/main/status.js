@@ -1,4 +1,3 @@
-import fs from 'fs';
 import os from 'os';
 import { sizeFormatter } from 'human-readable';
 import db from '#db';
@@ -18,23 +17,22 @@ export default {
   description: 'Ver el estado del bot.',
   run: async ({ msg, sock }) => {
     const hostId = getDefaultHostId();
-    const allChats = db.getChat();
-    const registeredGroups = allChats?.length || 0;
-    const botId = sock.user.id.split(':')[0] + "@s.whatsapp.net" || false;
-    const botSettings = db.getSettings(botId) || {};
+    const { usersCount, totalCommands, chatsCount } = db.getStatsSummary();
+    const botId = sock?.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : '';
+    const botSettings = (botId ? db.getSettings(botId) : null) || {};
     const botname = botSettings.botname || 'Bot';
-    const allUsers = db.getUser();
-    const userCount = allUsers?.length || '0';
-    const totalCommands = allUsers?.reduce((acc, user) => acc + (user.usedcommands || 0), 0) || 0;
-    const estadoBot = `「❀」 Estado de *${botname}* (●\´ϖ\`●)
-◇ *Usuarios registrados ›* ${userCount.toLocaleString()}
-◇ *Grupos registrados ›* ${registeredGroups.toLocaleString()}
+
+    const estadoBot = `「❀」 Estado de *${botname}* (●´ϖ\`●)
+◇ *Usuarios registrados ›* ${usersCount.toLocaleString()}
+◇ *Grupos registrados ›* ${chatsCount.toLocaleString()}
 ◇ *Comandos ejecutados ›* ${toNum(totalCommands)}`;
+
     const sistema = os.type();
     const cpu = os.cpus().length;
     const ramTotal = format(os.totalmem());
     const ramUsada = format(os.totalmem() - os.freemem());
     const arquitectura = os.arch();
+    const mem = process.memoryUsage();
     const estadoServidor = `➭ Estado del Servidor *₍ᐢ..ᐢ₎♡*
 
 ❖ *Sistema ›* ${sistema}
@@ -45,11 +43,12 @@ export default {
 ❖ *Host ID ›* ${hostId}
 
 *❑ Uso de Memoria NODEJS*
-◆ *Ram Utilizada* › ${format(process.memoryUsage().rss)}
-◆ *Heap Reservado* › ${format(process.memoryUsage().heapTotal)}
-◆ *Heap Usado* › ${format(process.memoryUsage().heapUsed)}
-◆ *Módulos Nativos* › ${format(process.memoryUsage().external)}
-◆ *Buffers de Datos* › ${format(process.memoryUsage().arrayBuffers)}`;    
+◆ *Ram Utilizada* › ${format(mem.rss)}
+◆ *Heap Reservado* › ${format(mem.heapTotal)}
+◆ *Heap Usado* › ${format(mem.heapUsed)}
+◆ *Módulos Nativos* › ${format(mem.external)}
+◆ *Buffers de Datos* › ${format(mem.arrayBuffers)}`;
+
     const mensajeEstado = `${estadoBot}\n\n${estadoServidor}`;
     await sock.sendMessage(msg.chat, { text: mensajeEstado }, { quoted: msg });
   }
