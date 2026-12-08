@@ -111,7 +111,7 @@ if (methodCodeQR) {
     phoneInput = readlineSync.question("");
     phoneNumber = normalizePhone(phoneInput);
   }
-} else if (!fs.existsSync("./Sessions/Owner")) {
+} else if (!fs.existsSync("./Sessions/Owner/creds.db")) {
   opcion = readlineSync.question(chalk.bold.white("\nSeleccione una opción:\n") + chalk.blueBright("1. Con código QR\n") + chalk.cyan("2. Con código de texto de 8 dígitos\n--> "));
   while (!/^[1-2]$/.test(opcion)) {
     console.log(chalk.bold.redBright(`No se permiten numeros que no sean 1 o 2, tampoco letras o símbolos especiales.`));
@@ -148,6 +148,7 @@ let hasConnectedOnce = false;
 let isRestarting = false;
 let subbotsBooted = false;
 let reconnectTimer = null;
+let isShuttingDown = false;
 const retriesLimit = 10;
 
 function remove(sock) {
@@ -342,6 +343,8 @@ if (typeof cleanCacheInterval?.unref === 'function') cleanCacheInterval.unref();
 })();
 
 function shutdownDB() {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
