@@ -294,14 +294,6 @@ export async function startBot(forceVersionRefresh = false) {
           isRestarting = false;
           return;
         }
-        if (reason === DisconnectReason.badSession) {
-          log.warn("Sesión inválida, limpiando y reconectando...");
-          botReady = false;
-          clearSession();
-          isRestarting = false;
-          reconnectTimer = setTimeout(() => startBot(true), 3000);
-          return;
-        }
 
         reconexion++;
         if (reconexion > retriesLimit) {
@@ -322,6 +314,7 @@ export async function startBot(forceVersionRefresh = false) {
           [DisconnectReason.connectionClosed]: `Conexión cerrada, reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
           [DisconnectReason.restartRequired]: `Reinicio requerido, reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
           [DisconnectReason.timedOut]: `Tiempo de conexión agotado (408), reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
+          [DisconnectReason.badSession]: `Error de sesión (${reason}), reconectando en ${(delayMs / 1000).toFixed(1)}s...`,
         };
         log.warn(reasonMessages[reason] || `Desconexión (${reason}), reconectando en ${(delayMs / 1000).toFixed(1)}s...`);
         isRestarting = false;
