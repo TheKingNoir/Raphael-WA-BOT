@@ -1,7 +1,4 @@
-import path from 'path';
-import { pathToFileURL } from 'url';
-
-const {
+import {
   isGlobalOwner,
   createToken,
   listTokens,
@@ -9,11 +6,18 @@ const {
   deleteToken,
   renewToken,
   formatRemaining
-} = await import(pathToFileURL(path.join(process.cwd(), 'core', 'tokens.js')).href);
+} from '#core/tokens';
+import { sendCopyButton, stopSubbot } from '#core/subbots';
 
-const { sendCopyButton, stopSubbot } = await import(
-  pathToFileURL(path.join(process.cwd(), 'core', 'subbots.js')).href
-);
+function formatDurationMs(ms) {
+  if (!ms) return 'Permanente';
+  const days = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  const mins = Math.floor((ms % 3600000) / 60000);
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h al activar` : `${days}d al activar`;
+  if (hours > 0) return mins > 0 ? `${hours}h ${mins}m al activar` : `${hours}h al activar`;
+  return `${mins}m al activar`;
+}
 
 export default {
   command: ['gentoken', 'tokens', 'revoketoken', 'deltoken', 'renovar'],
@@ -61,7 +65,7 @@ export default {
           const icon = t.status === 'activo' ? '🟢' : t.status === 'libre' ? '🟡' : '🔴';
           const num = t.boundNumber ? `+${t.boundNumber}` : 'Sin vincular';
           const rem = t.status === 'libre'
-            ? (t.durationMs ? `${Math.round(t.durationMs / 86400000)}d al activar` : 'Permanente')
+            ? formatDurationMs(t.durationMs)
             : formatRemaining(t.expiresAt);
           return `${i + 1}. ${icon} \`${t.code}\` | ${t.status.toUpperCase()} | ${num} | ${rem}`;
         });
@@ -71,7 +75,7 @@ export default {
 
       if (cmd === 'revoketoken') {
         const code = parsedArgs[0];
-        if (!code) return msg.reply(`《✧》 Uso: \`${usedPrefix}revoketoken RPH-XXXX-XXXX\``);
+        if (!code) return msg.reply(`《✧》 Uso: \`${usedPrefix}revoketoken RAPH-BOT-XXXX\``);
 
         const revoked = revokeToken(code);
         if (!revoked) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
@@ -85,7 +89,7 @@ export default {
 
       if (cmd === 'deltoken') {
         const code = parsedArgs[0];
-        if (!code) return msg.reply(`《✧》 Uso: \`${usedPrefix}deltoken RPH-XXXX-XXXX\``);
+        if (!code) return msg.reply(`《✧》 Uso: \`${usedPrefix}deltoken RAPH-BOT-XXXX\``);
 
         const deleted = deleteToken(code);
         if (!deleted) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
@@ -100,16 +104,20 @@ export default {
       if (cmd === 'renovar') {
         const [code, duration] = parsedArgs;
         if (!code || !duration) {
-          return msg.reply(`《✧》 Uso: \`${usedPrefix}renovar RPH-XXXX-XXXX 30d\``);
+          return msg.reply(`《✧》 Uso: \`${usedPrefix}renovar RAPH-BOT-XXXX 30d\``);
         }
 
         const updated = renewToken(code, duration);
         if (!updated) return msg.reply(`《✧》 No se encontró el token \`${code}\`.`);
 
+        const remLabel = updated.status === 'libre'
+          ? formatDurationMs(updated.durationMs)
+          : formatRemaining(updated.expiresAt);
+
         return msg.reply(
           `《✧》 Token \`${updated.code}\` renovado.\n` +
           `• *Estado:* ${updated.status}\n` +
-          `• *Tiempo restante:* ${formatRemaining(updated.expiresAt)}`
+          `• *Tiempo restante:* ${remLabel}`
         );
       }
     } catch (e) {
