@@ -1,19 +1,8 @@
-import { promises as fs } from 'fs';
 import db from '#db';
+import { getCharactersCache } from '#core/dataCache';
 
-const charactersFilePath = './core/characters.json';
-async function loadCharacters() {
-  const data = await fs.readFile(charactersFilePath, 'utf-8');
-  return JSON.parse(data);
-}
-
-function flattenCharacters(structure) {
-  return Object.values(structure).flatMap(s => Array.isArray(s.characters) ? s.characters : []);
-}
-
-function findCharacterByNameOrTag(allCharacters, nameQuery) {
-  const q = nameQuery.toLowerCase().trim();
-  return allCharacters.find(c => String(c.name).toLowerCase() === q) || allCharacters.find(c => String(c.name).toLowerCase().includes(q) || (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(q)))) || allCharacters.find(c => q.split(' ').some(e => String(c.name).toLowerCase().includes(e) || (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(e)))));
+function stripMentions(str) {
+  return String(str || '').replace(/@\d+/g, '').replace(/\s+/g, ' ').trim();
 }
 
 export default {
@@ -23,29 +12,35 @@ export default {
   isOwner: true,
   run: async ({ msg, sock, args, usedPrefix, command }) => {
     try {
-      const structure = await loadCharacters();
-      const allCharacters = flattenCharacters(structure);
+      const cache = getCharactersCache();
       const targetId = msg.mentionedJid?.[0] || msg.quoted?.sender || msg.sender;
-      let chat = db.getChat(msg.chat);
-      let userGlobal = db.getUser(targetId);
-      let displayName = userGlobal?.name || targetId.split('@')[0];      
+      const chat = db.getChat(msg.chat);
+      const userGlobal = db.getUser(targetId);
+      const displayName = userGlobal?.name || targetId.split('@')[0];
+
+      const rawInput = args.join(' ').trim();
+      const cleanInput = stripMentions(rawInput);
+
       switch (command) {
-        case 'rclaim': case 'rc': {
+        case 'rclaim':
+        case 'rc': {
           const receiverId = msg.sender;
-          let receiver = db.getChatUser(msg.chat, receiverId);
-          if (!args.length) {
+          const receiver = db.getChatUser(msg.chat, receiverId);
+          if (!cleanInput) {
             return sock.reply(msg.chat, `✦ Debes escribir el nombre o ID del personaje.\nEjemplo: *${usedPrefix + command} Sakura* o *${usedPrefix + command} 001 @usuario*`, msg);
           }
-          const inputText = args.join(' ').trim();
-          const isAll = args[0] && args[0].toLowerCase() === 'all' && targetId;
+
+          const isAll = cleanInput.toLowerCase() === 'all';
           if (isAll) {
-            let donor = db.getChatUser(msg.chat, targetId);
+            if (targetId === receiverId) {
+              return sock.reply(msg.chat, 'ꕥ Debes mencionar o citar al usuario del que deseas transferir todas las waifus.', msg);
+            }
+            const donor = db.getChatUser(msg.chat, targetId);
             if (!Array.isArray(donor.characters) || donor.characters.length === 0) {
               return sock.reply(msg.chat, '❀ El usuario no tiene personajes reclamados.', msg);
             }
-            for (let i = 0; i < donor.characters.length; i++) {
-              const id = donor.characters[i];
-              let character = db.getCharacter(id);
+            for (const id of donor.characters) {
+              const character = db.getCharacter(id);
               if (!character || character.user !== targetId) continue;
               character.user = receiverId;
               character.claimedAt = Date.now();
@@ -63,16 +58,16 @@ export default {
             donor.characters = [];
             db.setChatUser(msg.chat, targetId, 'characters', donor.characters);
             db.setChatUser(msg.chat, receiverId, 'characters', receiver.characters);
-            await sock.reply(msg.chat, `❀ Se han transferido todas las waifus de *${targetId.split('@')[0]}* a ti.`, msg);
-          } else if (inputText.includes('/')) {
-            const queries = inputText.split('/').map(q => q.trim()).filter(q => q);
+            await sock.reply(msg.chat, `❀ Se han transferido todas las waifus de *${displayName}* a ti.`, msg);
+          } else if (cleanInput.includes('/')) {
+            const queries = cleanInput.split('/').map(q => q.trim()).filter(Boolean);
             const claimed = [], already = [], notFound = [];
+            const donor = db.getChatUser(msg.chat, targetId);
+
             for (const input of queries) {
-              let sourceData = allCharacters.find(c => c.id === input);
-              if (!sourceData) sourceData = findCharacterByNameOrTag(allCharacters, input);
+              const sourceData = cache.getById(input) || cache.find(input);
               if (!sourceData) { notFound.push(input); continue; }
               const id = sourceData.id;
-              let donor = db.getChatUser(msg.chat, targetId);
               let character = db.getCharacter(id);
               if (!character) {
                 character = { name: sourceData.name, value: sourceData.value || 0, votes: 0 };
@@ -84,7 +79,7 @@ export default {
                 continue;
               }
               if (isTransfer && previousOwner) {
-                let prevUser = db.getChatUser(msg.chat, previousOwner);
+                const prevUser = db.getChatUser(msg.chat, previousOwner);
                 prevUser.characters = prevUser.characters.filter(cid => cid !== id);
                 db.setChatUser(msg.chat, previousOwner, 'characters', prevUser.characters);
                 if (prevUser.favorite === id) {
@@ -98,26 +93,26 @@ export default {
               }
               character.user = targetId;
               character.claimedAt = Date.now();
-              if (character.reservedBy) delete character.reservedBy;
-              if (character.reservedUntil) delete character.reservedUntil;
+              delete character.reservedBy;
+              delete character.reservedUntil;
               db.setCharacter(id, character);
               if (!donor.characters.includes(id)) donor.characters.push(id);
-              db.setChatUser(msg.chat, targetId, 'characters', donor.characters);
               claimed.push(character.name);
             }
-            let replyText = '❀ *Informacion sobre personajes recibidos:*\n';
+            db.setChatUser(msg.chat, targetId, 'characters', donor.characters);
+
+            let replyText = '❀ *Información sobre personajes recibidos:*\n';
             if (claimed.length) replyText += `\n❀ *Reclamados (${claimed.length}):*\n  • ${claimed.join('\n  • ')}\n`;
             if (already.length) replyText += `\n❀ *Ya reclamados (${already.length}):*\n  • ${already.join('\n  • ')}\n`;
             if (notFound.length) replyText += `\n❀ *No encontrados (${notFound.length}):*\n  • ${notFound.join('\n  • ')}\n`;
             await sock.reply(msg.chat, replyText, msg);
           } else {
-            let sourceData = allCharacters.find(c => c.id === inputText);
-            if (!sourceData) sourceData = findCharacterByNameOrTag(allCharacters, inputText);
+            const sourceData = cache.getById(cleanInput) || cache.find(cleanInput);
             if (!sourceData) {
               return sock.reply(msg.chat, 'ꕥ Personaje no encontrado en characters.json', msg);
             }
             const id = sourceData.id;
-            let donor = db.getChatUser(msg.chat, targetId);
+            const donor = db.getChatUser(msg.chat, targetId);
             let character = db.getCharacter(id);
             if (!character) {
               character = { name: sourceData.name, value: sourceData.value || 0, votes: 0 };
@@ -125,12 +120,12 @@ export default {
             const previousOwner = character.user;
             const isTransfer = previousOwner && previousOwner !== targetId;
             if (!isTransfer && character.user) {
-              let ownerGlobal = db.getUser(character.user);
-              let ownerName = ownerGlobal?.name || character.user.split('@')[0];
+              const ownerGlobal = db.getUser(character.user);
+              const ownerName = ownerGlobal?.name || character.user.split('@')[0];
               return sock.reply(msg.chat, `ꕥ El personaje *${character.name}* ya ha sido reclamado por *${ownerName}*`, msg);
             }
             if (isTransfer && previousOwner) {
-              let prevUser = db.getChatUser(msg.chat, previousOwner);
+              const prevUser = db.getChatUser(msg.chat, previousOwner);
               prevUser.characters = prevUser.characters.filter(cid => cid !== id);
               db.setChatUser(msg.chat, previousOwner, 'characters', prevUser.characters);
               if (prevUser.favorite === id) {
@@ -144,33 +139,34 @@ export default {
             }
             character.user = targetId;
             character.claimedAt = Date.now();
-            if (character.reservedBy) delete character.reservedBy;
-            if (character.reservedUntil) delete character.reservedUntil;
+            delete character.reservedBy;
+            delete character.reservedUntil;
             db.setCharacter(id, character);
             if (!donor.characters.includes(id)) donor.characters.push(id);
             db.setChatUser(msg.chat, targetId, 'characters', donor.characters);
             const characterName = character.name;
-            const userWithMessage = db.getUser(targetId);
-            const custom = userWithMessage?.claimMessage;
-            const finalMessage = custom ? custom.replace(/€user/g, `*${displayName}*`).replace(/€character/g, `*${characterName}*`) : `*${characterName}* ha sido reclamado por *${displayName}*`;
+            const custom = userGlobal?.claimMessage;
+            const finalMessage = custom
+              ? custom.replace(/€user/g, `*${displayName}*`).replace(/€character/g, `*${characterName}*`)
+              : `*${characterName}* ha sido reclamado por *${displayName}*`;
             await sock.reply(msg.chat, `❀ ${finalMessage}`, msg);
           }
           break;
         }
-        case 'delclaim': case 'delc': {
-          let targetUser = db.getChatUser(msg.chat, targetId);
-          if (!args.length) {
+        case 'delclaim':
+        case 'delc': {
+          const targetUser = db.getChatUser(msg.chat, targetId);
+          if (!cleanInput) {
             return sock.reply(msg.chat, `❀ Debes especificar un personaje para eliminar.\n> Ejemplo » *${usedPrefix + command} Anya Alstreim* o *${usedPrefix + command} 001 @usuario*`, msg);
           }
-          const inputText = args.join(' ').trim();
-          const isAll = args[0] && args[0].toLowerCase() === 'all' && targetId;
+
+          const isAll = cleanInput.toLowerCase() === 'all';
           if (isAll) {
             if (!Array.isArray(targetUser.characters) || targetUser.characters.length === 0) {
               return sock.reply(msg.chat, '❀ El usuario no tiene personajes reclamados.', msg);
             }
-            for (let i = 0; i < targetUser.characters.length; i++) {
-              const id = targetUser.characters[i];
-              let character = db.getCharacter(id);
+            for (const id of targetUser.characters) {
+              const character = db.getCharacter(id);
               if (!character || character.user !== targetId) continue;
               delete character.user;
               delete character.claimedAt;
@@ -186,16 +182,15 @@ export default {
             targetUser.characters = [];
             db.setChatUser(msg.chat, targetId, 'characters', targetUser.characters);
             if (chat.sales) db.setChat(msg.chat, 'sales', chat.sales);
-            await sock.reply(msg.chat, `❀ Se han eliminado todas las waifus de *${targetId.split('@')[0]}*`, msg);
-          } else if (inputText.includes('/')) {
-            const queries = inputText.split('/').map(q => q.trim()).filter(q => q);
+            await sock.reply(msg.chat, `❀ Se han eliminado todas las waifus de *${displayName}*`, msg);
+          } else if (cleanInput.includes('/')) {
+            const queries = cleanInput.split('/').map(q => q.trim()).filter(Boolean);
             const deleted = [], notOwned = [], notFound = [];
             for (const input of queries) {
-              let character = allCharacters.find(c => c.id === input);
-              if (!character) character = findCharacterByNameOrTag(allCharacters, input);
+              const character = cache.getById(input) || cache.find(input);
               if (!character) { notFound.push(input); continue; }
               const id = character.id;
-              let charData = db.getCharacter(id);
+              const charData = db.getCharacter(id);
               if (!charData || charData.user !== targetId || !targetUser.characters.includes(id)) {
                 notOwned.push(character.name);
                 continue;
@@ -221,13 +216,12 @@ export default {
             if (notFound.length) replyText2 += `\n❀ *No encontrados (${notFound.length}):*\n  • ${notFound.join('\n  • ')}\n`;
             await sock.reply(msg.chat, replyText2, msg);
           } else {
-            let character = allCharacters.find(c => c.id === inputText);
-            if (!character) character = findCharacterByNameOrTag(allCharacters, inputText);
+            const character = cache.getById(cleanInput) || cache.find(cleanInput);
             if (!character) {
-              return sock.reply(msg.chat, `ꕥ No se ha encontrado ningún personaje con el nombre o ID *${inputText}*`, msg);
+              return sock.reply(msg.chat, `ꕥ No se ha encontrado ningún personaje con el nombre o ID *${cleanInput}*`, msg);
             }
             const id = character.id;
-            let charData = db.getCharacter(id);
+            const charData = db.getCharacter(id);
             if (!charData || charData.user !== targetId || !targetUser.characters.includes(id)) {
               return sock.reply(msg.chat, `ꕥ *${character.name}* no está reclamado por ese usuario.`, msg);
             }
