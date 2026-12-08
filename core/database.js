@@ -610,9 +610,7 @@ export function setSettings(id, field, val) {
     const entries = Object.entries(field);
     if (!entries.length) return;
     const fields = {};
-    for (const [f, v] of entries) {
-      fields[f] = v === true ? "1" : (Array.isArray(v) || (typeof v === 'object' && v !== null)) ? JSON.stringify(v) : v;
-    }
+    for (const [f, v] of entries) fields[f] = toStore(v);
     markDirty('set', [id], fields);
     if (cached) {
       for (const [f, v] of entries) cached[f] = v === undefined ? null : v;
@@ -620,10 +618,7 @@ export function setSettings(id, field, val) {
     }
     return;
   }
-  let stored = val;
-  if (val === true) stored = "1";
-  else if (Array.isArray(val) || typeof val === 'object') stored = JSON.stringify(val);
-  markDirty('set', [id], { [field]: stored });
+  markDirty('set', [id], { [field]: toStore(val) });
   if (cached) {
     cached[field] = val === undefined ? null : val;
     memCache.set(key, cached, SET_CACHE_TTL);
@@ -650,6 +645,7 @@ export function getCharacter(id) {
 
 export function setCharacter(id, data) {
   memCache.delete(getCacheKey('char', id));
+  memCache.delete(getCacheKey('char', 'all'));
   stmt('REPLACE INTO characters (id, data) VALUES (?, ?)').run(id, toStore(data));
   return true;
 }
@@ -687,7 +683,10 @@ export function deletedb(type, ...ids) {
       dirtyRows.delete(`chatuser:${ids[0]}:${ids[1]}`);
       return stmt('DELETE FROM chat_users WHERE chat_id = ? AND user_id = ?').run(ids[0], ids[1]).changes > 0;
     case 'settings': memCache.delete(getCacheKey('set', ids[0])); dirtyRows.delete(`set:${ids[0]}`); return stmt('DELETE FROM settings WHERE id = ?').run(ids[0]).changes > 0;
-    case 'character': memCache.delete(getCacheKey('char', ids[0])); return stmt('DELETE FROM characters WHERE id = ?').run(ids[0]).changes > 0;
+    case 'character':
+      memCache.delete(getCacheKey('char', ids[0]));
+      memCache.delete(getCacheKey('char', 'all'));
+      return stmt('DELETE FROM characters WHERE id = ?').run(ids[0]).changes > 0;
     case 'stickerpack': memCache.delete(getCacheKey('stickerpack', ids[0])); return stmt('DELETE FROM sticker_packs WHERE id = ?').run(ids[0]).changes > 0;
     default: return false;
   }
@@ -747,7 +746,7 @@ export function setCreate(table, identifier, field, value) {
     const [chatId, userId] = identifier;
     let record = getChatUser(chatId, userId);
     if (!record) {
-      stmt(`INSERT OR IGNORE INTO chat_users (chat_id, user_id, ${field}) VALUES (?, ?, ?)`).run(chatId, userId, value);
+      stmt(`INSERT OR IGNORE INTO chat_users (chat_id, user_id, ${field}) VALUES (?, ?, ?)`).run(chatId, userId, toStore(value));
       clearCache('chatuser', `${chatId}:${userId}`);
       return value;
     }
@@ -756,7 +755,7 @@ export function setCreate(table, identifier, field, value) {
   } else if (table === 'users') {
     let record = getUser(identifier);
     if (!record) {
-      stmt(`INSERT OR IGNORE INTO users (id, ${field}) VALUES (?, ?)`).run(identifier, value);
+      stmt(`INSERT OR IGNORE INTO users (id, ${field}) VALUES (?, ?)`).run(identifier, toStore(value));
       clearCache('user', identifier);
       return value;
     }
@@ -765,7 +764,7 @@ export function setCreate(table, identifier, field, value) {
   } else if (table === 'chats') {
     let record = getChat(identifier);
     if (!record) {
-      stmt(`INSERT OR IGNORE INTO chats (id, ${field}) VALUES (?, ?)`).run(identifier, value);
+      stmt(`INSERT OR IGNORE INTO chats (id, ${field}) VALUES (?, ?)`).run(identifier, toStore(value));
       clearCache('chat', identifier);
       return value;
     }
@@ -774,7 +773,7 @@ export function setCreate(table, identifier, field, value) {
   } else if (table === 'settings') {
     let record = getSettings(identifier);
     if (!record) {
-      stmt(`INSERT OR IGNORE INTO settings (id, ${field}) VALUES (?, ?)`).run(identifier, value);
+      stmt(`INSERT OR IGNORE INTO settings (id, ${field}) VALUES (?, ?)`).run(identifier, toStore(value));
       clearCache('set', identifier);
       return value;
     }
@@ -783,7 +782,7 @@ export function setCreate(table, identifier, field, value) {
   } else if (table === 'sticker_packs') {
     let record = getStickersPack(identifier);
     if (!record) {
-      stmt(`INSERT OR IGNORE INTO sticker_packs (id, ${field}) VALUES (?, ?)`).run(identifier, value);
+      stmt(`INSERT OR IGNORE INTO sticker_packs (id, ${field}) VALUES (?, ?)`).run(identifier, toStore(value));
       clearCache('stickerpack', identifier);
       return value;
     }
@@ -838,7 +837,18 @@ export function clearDB() {
       flushDirtyKind('chatuser');
       flushDirtyKind('user');
       const cutoff = Date.now() - INACTIVE_MS;
-      stmt('DELETE FROM chat_users WHERE lastCmd = 0 OR lastCmd < ?').run(cutoff);
+      stmt(`
+        DELETE FROM chat_users
+        WHERE (lastCmd > 0 AND lastCmd < ?)
+           OR (
+             lastCmd = 0
+             AND isMute = 0
+             AND coins = 0
+             AND bank = 0
+             AND (warnings IS NULL OR warnings = '[]')
+             AND (characters IS NULL OR characters = '[]')
+           )
+      `).run(cutoff);
       stmt('DELETE FROM users WHERE exp = 0 AND id NOT IN (SELECT user_id FROM chat_users)').run();
       memCache.deletePrefix('chatuser:');
       memCache.deletePrefix('user:');
