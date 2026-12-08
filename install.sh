@@ -51,7 +51,7 @@ else
   cd "$DIR_NAME"
 fi
 
-mkdir -p tmp core/db core/banners Sessions subbots
+mkdir -p tmp core/db core/banners Sessions data uploads
 
 echo "[*] Instalando dependencias de Node.js..."
 npm install --no-audit --no-fund
