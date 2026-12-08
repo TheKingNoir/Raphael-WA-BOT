@@ -4,7 +4,6 @@ import path from 'path';
 import chalk from 'chalk';
 import db from '#db';
 import {
-  cleanNumber,
   getTokenByNumber,
   validateTokenForPairing,
   updateSubbotConfig,
@@ -27,6 +26,17 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 
 // Estado en vivo de vinculaciones iniciadas desde la web
 const webPairings = new Map(); // phone -> { status, code, rawCode, message, updatedAt }
+const PAIRING_TTL = 30 * 60 * 1000;
+
+const prunePairingsInterval = setInterval(() => {
+  const now = Date.now();
+  for (const [phone, entry] of webPairings) {
+    if (now - (entry.updatedAt || 0) > PAIRING_TTL) {
+      webPairings.delete(phone);
+    }
+  }
+}, 10 * 60 * 1000);
+if (typeof prunePairingsInterval?.unref === 'function') prunePairingsInterval.unref();
 
 let serverInstance = null;
 
@@ -72,13 +82,23 @@ function readBody(req, maxBytes = 8 * 1024 * 1024) {
   });
 }
 
+function cleanOldSubbotUploads(cleanPhone) {
+  try {
+    const prefix = `subbot_${cleanPhone}_`;
+    for (const file of fs.readdirSync(UPLOADS_DIR)) {
+      if (file.startsWith(prefix)) {
+        try { fs.unlinkSync(path.join(UPLOADS_DIR, file)); } catch {}
+      }
+    }
+  } catch {}
+}
+
 function syncConfigToSqlite(phone, { botName, prefix, menuImage }) {
   try {
     const clean = normalizeSubbotPhone(phone);
     if (!clean) return;
     const botJid = `${clean}@s.whatsapp.net`;
 
-    // Asegura que la fila exista en SQLite antes de actualizar
     if (typeof db.getSettings === 'function') {
       db.getSettings(botJid);
     }
@@ -89,17 +109,14 @@ function syncConfigToSqlite(phone, { botName, prefix, menuImage }) {
       patch.namebot = botName.trim();
     }
     if (typeof prefix === 'string' && prefix.trim()) {
-      // Guardar como array para que getSettings() lo parsee bien con JSON.parse
       patch.prefix = [prefix.trim()];
     }
-    if (typeof menuImage === 'string' && menuImage.trim()) {
-      // Solo columna válida en la tabla settings
+    if (typeof menuImage === 'string') {
       patch.banner = menuImage.trim();
     }
 
     if (Object.keys(patch).length > 0 && typeof db.setSettings === 'function') {
       db.setSettings(botJid, patch);
-      // Fuerza escritura inmediata a disco sin esperar los 5s
       if (typeof db.flushDirty === 'function') {
         db.flushDirty(`set:${botJid}`);
       }
@@ -355,6 +372,7 @@ async function handleRequest(req, res) {
         return sendJson(res, 400, { ok: false, message: 'La imagen supera el límite de 5 MB.' });
       }
 
+      cleanOldSubbotUploads(clean);
       const fileName = `subbot_${clean}_${Date.now()}.${ext}`;
       fs.writeFileSync(path.join(UPLOADS_DIR, fileName), buffer);
 
@@ -406,6 +424,9 @@ async function handleRequest(req, res) {
 export function startWebApi() {
   if (serverInstance) return serverInstance;
   serverInstance = http.createServer(handleRequest);
+  serverInstance.on('error', (err) => {
+    console.error(chalk.bgRed.white.bold('[ WEB API ✘ ]'), chalk.redBright(err?.message || err));
+  });
   serverInstance.listen(PORT, '0.0.0.0', () => {
     console.log(chalk.bgMagenta.white.bold('[ WEB API ]'), chalk.cyanBright(`Escuchando en http://0.0.0.0:${PORT}`));
   });
