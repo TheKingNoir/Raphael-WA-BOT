@@ -27,22 +27,25 @@ function canLevelUp(level, xp, multiplier = global.multiplier || 2) {
 }
 
 export async function before({ msg }) {
+  if (!msg?.sender || msg.isBot) return;
   const user = db.getUser(msg.sender);
   const users = db.getChatUser(msg.chat, msg.sender);
-  let before = user.level || 0;
-  while (canLevelUp(user.level || 0, user.exp || 0, global.multiplier)) {
-    db.setUser(msg.sender, 'level', (user.level || 0) + 1);
-    user.level = (user.level || 0) + 1;
+  const beforeLevel = user.level || 0;
+  let newLevel = beforeLevel;
+  let newExp = user.exp || 0;
+
+  while (canLevelUp(newLevel, newExp, global.multiplier)) {
+    newLevel++;
   }
-  if (before !== user.level) {
+
+  if (beforeLevel !== newLevel) {
     const coinBonus = Math.floor(Math.random() * (8000 - 5000 + 1)) + 5000;
     const expBonus = Math.floor(Math.random() * (500 - 100 + 1)) + 100;
-    if (user.level % 5 === 0) {
+    if (newLevel % 5 === 0) {
       db.setChatUser(msg.chat, msg.sender, 'coins', (users.coins || 0) + coinBonus);
-      db.setUser(msg.sender, 'exp', (user.exp || 0) + expBonus);
+      newExp += expBonus;
     }
-    const { min, max } = xpRange(user.level, global.multiplier);
-    db.setUser(msg.sender, 'minxp', min);
-    db.setUser(msg.sender, 'maxxp', max);
+    const { min, max } = xpRange(newLevel, global.multiplier);
+    db.setUser(msg.sender, { level: newLevel, exp: newExp, minxp: min, maxxp: max });
   }
 }
