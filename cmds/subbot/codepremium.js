@@ -1,18 +1,12 @@
-import path from 'path';
-import { pathToFileURL } from 'url';
-
-const { validateTokenForPairing, isGlobalOwner } = await import(
-  pathToFileURL(path.join(process.cwd(), 'core', 'tokens.js')).href
-);
-const {
+import { validateTokenForPairing, isGlobalOwner } from '#core/tokens';
+import {
   setPendingPairing,
   startPairingFlow,
   getActiveSubbots,
   stopSubbot,
-  autoReconnectSubbots
-} = await import(
-  pathToFileURL(path.join(process.cwd(), 'core', 'subbots.js')).href
-);
+  autoReconnectSubbots,
+  normalizeSubbotPhone
+} from '#core/subbots';
 
 export default {
   command: ['codepremium', 'serbot', 'bots', 'subbots', 'stopbot', 'restartbots'],
@@ -32,12 +26,12 @@ export default {
       }
 
       const tokenCode = parsedArgs[0];
-      const phoneArg = parsedArgs[1];
+      const phoneArg = parsedArgs.slice(1).join('').trim();
 
       if (!tokenCode) {
         return msg.reply(
           `《✧》 Debes ingresar un token válido.\n` +
-          `• *Uso:* \`${usedPrefix}codepremium RPH-XXXX-XXXX\``
+          `• *Uso:* \`${usedPrefix}codepremium RAPH-BOT-XXXX\``
         );
       }
 
@@ -77,11 +71,14 @@ export default {
       if (!isGlobalOwner(msg.sender)) {
         return msg.reply('《✧》 Solo el Owner Global puede detener sub-bots.');
       }
-      const phone = parsedArgs[0];
-      if (!phone) return msg.reply(`《✧》 Uso: \`${usedPrefix}stopbot 584121234567\``);
+      const rawPhone = parsedArgs.join('').trim();
+      const cleanPhone = normalizeSubbotPhone(rawPhone);
+      if (!cleanPhone || cleanPhone.length < 10) {
+        return msg.reply(`《✧》 Uso: \`${usedPrefix}stopbot 584121234567\``);
+      }
 
-      await stopSubbot(phone, { deleteSession: false });
-      return msg.reply(`《✧》 Sub-Bot *+${phone.replace(/\D/g, '')}* detenido.`);
+      await stopSubbot(cleanPhone, { deleteSession: false });
+      return msg.reply(`《✧》 Sub-Bot *+${cleanPhone}* detenido.`);
     }
 
     if (cmd === 'restartbots') {
