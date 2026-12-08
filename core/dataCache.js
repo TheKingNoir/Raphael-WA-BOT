@@ -48,6 +48,7 @@ export function getCharactersCache() {
     find: (query) => {
       const q = String(query || '').toLowerCase().trim();
       if (!q) return null;
+      const words = q.split(/\s+/).filter(Boolean);
       return (
         allCharacters.find(c => String(c.name).toLowerCase() === q) ||
         allCharacters.find(
@@ -56,7 +57,7 @@ export function getCharactersCache() {
             (Array.isArray(c.tags) && c.tags.some(t => t.toLowerCase().includes(q)))
         ) ||
         allCharacters.find(c =>
-          q.split(' ').some(
+          words.some(
             w =>
               String(c.name).toLowerCase().includes(w) ||
               (Array.isArray(c.tags) && c.tags.some(t => t.toLowerCase().includes(w)))
