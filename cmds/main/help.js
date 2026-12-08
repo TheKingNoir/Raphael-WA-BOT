@@ -1,4 +1,3 @@
-import fetch from 'node-fetch';
 import { getDevice, prepareWAMessageMedia } from 'baileys';
 import moment from 'moment-timezone';
 import { commands } from '#core/cmds';
@@ -54,14 +53,14 @@ export default {
   run: async ({ msg, sock, args, usedPrefix, command }) => {
     try {
       const now = new Date();
-      const colombianTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Caracas' }));
-      const tiempo = colombianTime.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/,/g, '');
+      const caracasTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Caracas' }));
+      const tiempo = caracasTime.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/,/g, '');
       const tempo = moment.tz('America/Caracas').format('hh:mm A');
 
-      const botId = sock?.user?.id.split(':')[0] + '@s.whatsapp.net';
+      const botId = sock?.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : '';
       const mainBotId = global.sock?.user?.id ? global.sock.user.id.split(':')[0] + '@s.whatsapp.net' : botId;
-      const mainSettings = db.getSettings(mainBotId) || {};
-      const ownSettings = db.getSettings(botId) || {};
+      const mainSettings = mainBotId ? (db.getSettings(mainBotId) || {}) : {};
+      const ownSettings = botId ? (db.getSettings(botId) || {}) : {};
       const botSettings = sock.isSubBot ? { ...mainSettings, ...ownSettings } : ownSettings;
       const subCfg = sock.isSubBot ? (sock.getSubbotConfig?.() || {}) : null;
 
@@ -74,8 +73,7 @@ export default {
       const prefix = ownSettings.prefix || subCfg?.prefix || botSettings.prefix;
       const link = botSettings.link || '';
 
-      const users = db.getUser();
-      const usersCount = users?.length || 0;
+      const { usersCount } = db.getStatsSummary();
       const device = getDevice(msg.key.id);
       const userGlobal = db.getUser(msg.sender);
       const sender = userGlobal?.name || msg.pushName || 'Usuario';
@@ -88,7 +86,7 @@ export default {
       }
 
       const category = cat ? ` para \`${cat}\`` : '. *(˶ᵔ ᵕ ᵔ˶)*';
-      const displayPrefix = usedPrefix || (typeof prefix === 'string' ? prefix : '!');
+      const displayPrefix = usedPrefix || (Array.isArray(prefix) ? (prefix[0] || '!') : (typeof prefix === 'string' ? prefix : '!'));
       const content = cat
         ? buildCategorySection(cat, commands[cat], displayPrefix)
         : Object.entries(commands).map(([key, cmds]) => buildCategorySection(key, cmds, displayPrefix)).join('\n\n');
@@ -113,18 +111,21 @@ export default {
         $uptime: time,
       };
       for (const [key, value] of Object.entries(replacements)) {
-        menu = menu.replace(new RegExp(`\\${key}`, 'g'), value);
+        menu = menu.replace(new RegExp(`\\${key}`, 'g'), () => String(value ?? ''));
       }
 
       const isVideo = banner.includes('.mp4') || banner.includes('.webm');
+      const mentionedJid = [...new Set([owner.includes('@') ? owner : null, msg.sender].filter(Boolean))];
       const contextInfo = {
-        mentionedJid: [owner, msg.sender].filter(Boolean),
-        isForwarded: true,
-        forwardedNewsletterMessageInfo: {
-          newsletterJid: canalId,
-          serverMessageId: '0',
-          newsletterName: canalName
-        }
+        mentionedJid,
+        ...(canalId ? {
+          isForwarded: true,
+          forwardedNewsletterMessageInfo: {
+            newsletterJid: canalId,
+            serverMessageId: '0',
+            newsletterName: canalName
+          }
+        } : {})
       };
 
       let linkPreview = undefined;
