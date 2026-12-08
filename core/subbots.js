@@ -396,8 +396,7 @@ export async function startSubbot({
       if ([
         DisconnectReason.loggedOut,
         DisconnectReason.forbidden,
-        DisconnectReason.multideviceMismatch,
-        DisconnectReason.badSession
+        DisconnectReason.multideviceMismatch
       ].includes(reason)) {
         log.warn(`+${clean} desvinculado (${reason}), limpiando sesión.`);
         if (entry.isPairingPending) {
