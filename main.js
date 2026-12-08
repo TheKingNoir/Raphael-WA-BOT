@@ -12,7 +12,7 @@ function getBotPrefixRegex(botJid, settings) {
   if (cached && cached.sig === sig) return cached;
   const rawBotname = settings.namebot || 'Bot';
   const tipo = settings.type || 'Sub';
-  const cleanBotname = rawBotname.replace(/[^a-zA-Z0-9\s]/g, '');
+  const cleanBotname = rawBotname.replace(/[^a-zA-Z0-9\s]/g, '').trim();
   const namebot = cleanBotname || 'Raphael';
   const shortForms = [
     namebot.charAt(0),
@@ -47,14 +47,18 @@ function getCustomPrefixCmds() {
   return customPrefixCache.list;
 }
 
+function isWsOpen(ws) {
+  return Boolean(ws?.isOpen || ws?.readyState === 1 || ws?.socket?.readyState === 1);
+}
+
 function isBotOnline(targetJid) {
   if (!targetJid) return false;
   const mainJid = global.sock?.user?.id ? global.sock.user.id.split(':')[0] + '@s.whatsapp.net' : '';
-  if (mainJid === targetJid && global.sock?.ws?.readyState === 1) return true;
+  if (mainJid === targetJid && isWsOpen(global.sock?.ws)) return true;
   if (Array.isArray(global.conns)) {
     return global.conns.some(c => {
       const cJid = c?.user?.id ? c.user.id.split(':')[0] + '@s.whatsapp.net' : '';
-      return cJid === targetJid && c?.ws?.readyState === 1;
+      return cJid === targetJid && isWsOpen(c?.ws);
     });
   }
   return false;
@@ -217,17 +221,17 @@ export default async (sock, msg) => {
     if (!isOwner && !cmds.includes(command)) return;
   }
 
-  if (chat?.isBanned && !(command === 'bot' && text === 'on') && !isOwner) {
+  if (chat?.isBanned && !(command === 'bot' && text.trim().toLowerCase() === 'on') && !isOwner) {
     await msg.reply(`ꕥ El bot *${settings.botname || 'Raphael'}* está desactivado en este grupo.\n\n> ✎ Un *administrador* puede activarlo con el comando:\n> » *${usedPrefix}bot on*`);
     return;
   }
 
-  if (chat.adminonly && !isAdmins && !isOwner) return;
+  if (chat?.adminonly && !isAdmins && !isOwner) return;
 
   const cmdData = global.comandos.get(command);
   if (!cmdData) {
     if (settings.prefix === 1 || settings.prefix === true) return;
-    await sock.readMessages([msg.key]);
+    await sock.readMessages([msg.key]).catch(() => {});
     return msg.reply(`ꕤ El comando *${command}* no existe.\n✎ Usa *${usedPrefix}help* para ver la lista de comandos disponibles.`);
   }
   if (cmdData.isOwner && !isOwner) {
@@ -242,7 +246,7 @@ export default async (sock, msg) => {
   }
 
   try {
-    await sock.readMessages([msg.key]);
+    await sock.readMessages([msg.key]).catch(() => {});
     user.usedcommands = (user.usedcommands || 0) + 1;
     user.exp = (user.exp || 0) + Math.floor(Math.random() * 100);
     if (msg.pushName) user.name = msg.pushName;
