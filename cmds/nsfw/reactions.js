@@ -1,8 +1,7 @@
-import fetch from 'node-fetch';
-import fs from 'fs';
 import db from '#db';
+import { getSharesCache } from '#core/dataCache';
 
-const captions = {      
+const captions = {
   anal: (from, to) => from === to ? 'se la metió en el ano.' : 'se la metió en el ano a',
   cum: (from, to) => from === to ? 'se vino dentro de... Omitiremos eso.' : 'se vino dentro de',
   undress: (from, to) => from === to ? 'se está quitando la ropa' : 'le está quitando la ropa a',
@@ -15,7 +14,7 @@ const captions = {
   suckboobs: (from, to) => from === to ? 'está chupando unas ricas tetas' : 'le está chupando las tetas a',
   grabboobs: (from, to) => from === to ? 'está agarrando unas tetas' : 'le está agarrando las tetas a',
   blowjob: (from, to) => from === to ? 'está dando una rica mamada' : 'le dio una mamada a',
-  boobjob: (from, to) => from === to ? 'esta haciendo una rusa' : 'le está haciendo una rusa a',
+  boobjob: (from, to) => from === to ? 'está haciendo una rusa' : 'le está haciendo una rusa a',
   footjob: (from, to) => from === to ? 'está haciendo una paja con los pies' : 'le está haciendo una paja con los pies a',
   yuri: (from, to) => from === to ? 'está haciendo tijeras!' : 'hizo tijeras con',
   cummouth: (from, to) => from === to ? 'está llenando la boca de alguien con cariño' : 'está llenando la boca de',
@@ -37,27 +36,27 @@ const captions = {
   squirting: (from, to) => from === to ? 'llegó al límite y se vino con todo' : 'la llevó al límite hasta que se vino con todo'
 };
 
-const symbols = ['(⁠◠⁠‿⁠◕⁠)', '˃͈◡˂͈', '૮(˶ᵔᵕᵔ˶)ა', '(づ｡◕‿‿◕｡)づ', '(✿◡‿◡)', '(꒪⌓꒪)', '(✿✪‿✪｡)', '(*≧ω≦)', '(✧ω◕)', '˃ 𖥦 ˂', '(⌒‿⌒)', '(¬‿¬)', '(✧ω✧)',  '✿(◕ ‿◕)✿',  'ʕ•́ᴥ•̀ʔっ', '(ㅇㅅㅇ❀)',  '(∩︵∩)',  '(✪ω✪)',  '(✯◕‿◕✯)', '(•̀ᴗ•́)و ̑̑'];
+const symbols = ['(⁠◠⁠‿⁠◕⁠)', '˃͈◡˂͈', '૮(˶ᵔᵕᵔ˶)ა', '(づ｡◕‿‿◕｡)づ', '(✿◡‿◡)', '(꒪⌓꒪)', '(✿✪‿✪｡)', '(*≧ω≦)', '(✧ω◕)', '˃ 𖥦 ˂', '(⌒‿⌒)', '(¬‿¬)', '(✧ω✧)', '✿(◕ ‿◕)✿', 'ʕ•́ᴥ•̀ʔっ', '(ㅇㅅㅇ❀)', '(∩︵∩)', '(✪ω✪)', '(✯◕‿◕✯)', '(•̀ᴗ•́)و ̑̑'];
 
 function getRandomSymbol() {
   return symbols[Math.floor(Math.random() * symbols.length)];
 }
 
 const alias = {
-  anal: ['anal','violar'],
+  anal: ['anal', 'violar'],
   cum: ['cum'],
-  undress: ['undress','encuerar'],
-  fuck: ['fuck','coger'],
-  spank: ['spank','nalgada'],
+  undress: ['undress', 'encuerar'],
+  fuck: ['fuck', 'coger'],
+  spank: ['spank', 'nalgada'],
   lickpussy: ['lickpussy'],
-  fap: ['fap','paja'],
+  fap: ['fap', 'paja'],
   grope: ['grope'],
-  sixnine: ['sixnine','69'],
+  sixnine: ['sixnine', '69'],
   suckboobs: ['suckboobs'],
   grabboobs: ['grabboobs'],
-  blowjob: ['blowjob','mamada','bj'],
+  blowjob: ['blowjob', 'mamada', 'bj'],
   boobjob: ['boobjob'],
-  yuri: ['yuri','tijeras'],
+  yuri: ['yuri', 'tijeras'],
   footjob: ['footjob'],
   cummouth: ['cummouth'],
   cumshot: ['cumshot'],
@@ -79,27 +78,41 @@ const alias = {
 };
 
 export default {
-  command: ['anal','violar','cum','undress','encuerar','fuck','coger','spank','nalgada','lickpussy','fap','paja','grope','sixnine','69','suckboobs','grabboobs','blowjob','mamada','bj','boobjob','yuri','tijeras','footjob','cummouth','cumshot','handjob','lickass','lickdick','fingering','creampie','facesitting','deepthroat','thighjob','bondage','pegging','futanari','futa','yaoi','bukkake','orgy','orgia','squirt','squirting'],
+  command: [...new Set(Object.values(alias).flat())],
   category: 'nsfw',
   description: 'Comandos de reacciones NSFW entre usuarios.',
   run: async ({ msg, sock, usedPrefix, command }) => {
     const chat = db.getChat(msg.chat);
-    if (!chat.nsfw) return msg.reply(`ꕥ El contenido *NSFW* está desactivado en este grupo.\n\nUn *administrador* puede activarlo con el comando:\n» *${usedPrefix}nsfw on*`);
+    if (!chat?.nsfw) {
+      return msg.reply(`ꕥ El contenido *NSFW* está desactivado en este grupo.\n\nUn *administrador* puede activarlo con el comando:\n» *${usedPrefix}nsfw on*`);
+    }
     const currentCommand = Object.keys(alias).find(key => alias[key].includes(command)) || command;
     if (!captions[currentCommand]) return;
+
     const who = msg.mentionedJid?.[0] || msg.quoted?.sender || msg.sender;
     const from = db.getUser(msg.sender);
-    const fromName = from?.name || '@'+msg.sender.split('@')[0];    
+    const fromName = from?.name || '@' + msg.sender.split('@')[0];
     const to = db.getUser(who);
-    const toName = to?.name || '@'+who.split('@')[0];
-    const captionText = captions[currentCommand](fromName, toName);
-    const caption = who !== msg.sender ? `\`${fromName}\` ${captionText} \`${toName}.\` ${getRandomSymbol()}.` : `\`${fromName}\` ${captionText} ${getRandomSymbol()}.`;
+    const toName = to?.name || '@' + who.split('@')[0];
+    const captionText = captions[currentCommand](msg.sender, who);
+    const caption = who !== msg.sender
+      ? `\`${fromName}\` ${captionText} \`${toName}.\` ${getRandomSymbol()}.`
+      : `\`${fromName}\` ${captionText} ${getRandomSymbol()}.`;
+
     try {
-      const shares = './core/shares.json'
-      const sharesData = JSON.parse(fs.readFileSync(shares))
-      const videos = sharesData.nsfw[currentCommand]
-      const randomVideo = videos[Math.floor(Math.random() * videos.length)];
-      await sock.sendMessage(msg.chat, { video: { url: randomVideo }, gifPlayback: true, caption, mentions: [who, msg.sender] }, { quoted: msg });
+      const sharesData = getSharesCache();
+      const mediaList = sharesData?.nsfw?.[currentCommand];
+      if (!Array.isArray(mediaList) || !mediaList.length) {
+        return msg.reply(`《✧》 No se encontró contenido disponible para *${usedPrefix + command}*.`);
+      }
+      const randomUrl = mediaList[Math.floor(Math.random() * mediaList.length)];
+      const isVideo = /\.(mp4|webm)(\?.*)?$/i.test(randomUrl);
+      const mentions = [...new Set([who, msg.sender].filter(Boolean))];
+      const payload = isVideo
+        ? { video: { url: randomUrl }, gifPlayback: true, caption, mentions }
+        : { image: { url: randomUrl }, caption, mentions };
+
+      await sock.sendMessage(msg.chat, payload, { quoted: msg });
     } catch (e) {
       await msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
     }
