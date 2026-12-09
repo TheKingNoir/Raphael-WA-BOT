@@ -1,5 +1,7 @@
 import { translate } from '@vitalets/google-translate-api';
 
+const isLangCode = (s = '') => /^[a-z]{2,3}(-[a-z]{2,4})?$/i.test(s);
+
 export default {
   command: ['translate', 'trad', 'traducir'],
   category: 'utils',
@@ -7,30 +9,33 @@ export default {
   run: async ({ msg, sock, args, usedPrefix, command }) => {
     const defaultLang = 'es';
     if (!args[0] && !msg.quoted) {
-      return msg.reply('《✧》 Ingresa el idioma seguido del texto que quieras traducir.');
+      return msg.reply(`《✧》 Ingresa el idioma seguido del texto que quieras traducir.\n> Ejemplo: *${usedPrefix + command} en Hola mundo*`);
     }
-    let lang = args[0];
+
+    let lang = defaultLang;
     let text = '';
+
     if (msg.quoted) {
-      text = msg.quoted.text || msg.quoted.caption || msg.quoted.body || '';
-      if ((lang || '').length === 2 && args[1]) {
+      const quotedText = msg.quoted.text || msg.quoted.caption || msg.quoted.body || '';
+      if (args[0] && isLangCode(args[0])) {
         lang = args[0];
-        text = args.slice(1).join(' ') || text;
-      } else if ((lang || '').length !== 2) {
-        lang = defaultLang;
-        text = args.join(' ') || text;
+        text = args.slice(1).join(' ').trim() || quotedText;
+      } else {
+        text = args.join(' ').trim() || quotedText;
       }
     } else {
-      if ((lang || '').length === 2) {
-        text = args.slice(1).join(' ');
+      if (args[0] && isLangCode(args[0]) && args.length > 1) {
+        lang = args[0];
+        text = args.slice(1).join(' ').trim();
       } else {
-        lang = defaultLang;
-        text = args.join(' ');
+        text = args.join(' ').trim();
       }
     }
+
     if (!text.trim()) {
       return msg.reply('《✧》 No hay texto para traducir.');
     }
+
     try {
       await msg.react('🕒');
       const result = await translate(text, { to: lang, autoCorrect: true });
