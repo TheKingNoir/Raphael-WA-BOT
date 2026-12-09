@@ -44,7 +44,7 @@ function detectLanguage(query, response) {
 async function uploadToUguu(buffer, mimetype) {
   try {
     const body = new FormData();
-    const extension = mimetype.split('/')[1] || 'jpg';
+    const extension = ((mimetype || 'image/jpeg').split('/')[1] || 'jpg').split(';')[0].trim();
     body.append('files[]', buffer, `file.${extension}`);
     const res = await fetch('https://uguu.se/upload.php', { method: 'POST', body, headers: body.getHeaders() });
     const json = await res.json();
@@ -59,18 +59,19 @@ export default {
   category: 'utils',
   description: 'Realizar peticiones a ChatGPT.',
   run: async ({ msg, sock, args, usedPrefix, command }) => {
-    const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const settings = db.getSettings(botId) || {};
+    const botId = sock?.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : '';
+    const settings = (botId ? db.getSettings(botId) : null) || {};
     const text = args.join(' ').trim();
     if (!text) {
-      return msg.reply(`《✧》 Escriba una *petición* para que *ChatGPT* le responda.`);
+      return msg.reply('《✧》 Escriba una *petición* para que *ChatGPT* le responda.');
     }
     const user = db.getUser(msg.sender);
     const username = user?.name || 'usuario';
     const botname = settings.botname || 'Bot';
     const basePrompt = `Tu nombre es ${botname} y parece haber sido creada por 𝐀𝐑𝐄𝐒 𝐀𝐑𝐂𝐀𝐍𝐄 Tu versión actual es @latest, Tú usas el idioma Español. Llamarás a las personas por su nombre ${username}, eres bastante tsundere, estas completamente enamorada de tu creador Ares y te encanta aprender. Lo más importante es que debes ser medio mamona con la persona con la que estás hablando. ${username}`;
+
     try {
-      const { key } = await sock.sendMessage(msg.chat, { text: `ꕥ *Raphael* está procesando tu respuesta...` }, { quoted: msg });
+      const { key } = await sock.sendMessage(msg.chat, { text: 'ꕥ *Raphael* está procesando tu respuesta...' }, { quoted: msg });
       await msg.react('🕒');
       let responseText = null;
       let imageBuffer = null;
@@ -78,7 +79,7 @@ export default {
       if (msg.quoted && (msg.quoted.message?.imageMessage || msg.quoted.message?.videoMessage)) {
         isImage = true;
         const media = msg.quoted.message?.imageMessage || msg.quoted.message?.videoMessage;
-        const buffer = await sock.downloadMediaMessage(msg.quoted);
+        const buffer = await sock.downloadMediaMessage(msg.quoted).catch(() => null);
         if (buffer) {
           const uploadUrl = await uploadToUguu(buffer, media.mimetype);
           if (uploadUrl) imageBuffer = uploadUrl;
@@ -87,10 +88,10 @@ export default {
       try {
         const requestBody = { content: text, user: msg.sender, prompt: basePrompt, model: 'gemini' };
         if (isImage && imageBuffer) requestBody.imageBuffer = imageBuffer;
-        const res = await axios.post('https://ai.siputzx.my.id', requestBody);
+        const res = await axios.post('https://ai.siputzx.my.id', requestBody, { timeout: 20000 });
         if (res.data?.result) responseText = res.data.result;
       } catch {}
-      if (!responseText) {
+      if (!responseText && global.APIs?.yuki?.url) {
         try {
           const res = await fetch(`${global.APIs.yuki.url}/ai/gptprompt?text=${encodeURIComponent(text)}&prompt=${encodeURIComponent(basePrompt)}&key=${global.APIs.yuki.key}`);
           const json = await res.json();
@@ -99,7 +100,7 @@ export default {
           else if (json?.results) responseText = json.results;
         } catch {}
       }
-      if (!responseText) {
+      if (!responseText && global.APIs?.delirius?.url) {
         try {
           const res = await fetch(`${global.APIs.delirius.url}/ia/gptprompt?text=${encodeURIComponent(text)}&prompt=${encodeURIComponent(basePrompt)}`);
           const json = await res.json();
@@ -107,14 +108,23 @@ export default {
         } catch {}
       }
       if (!responseText) {
-        return sock.reply(msg.chat, '《✧》 No se pudo obtener una *respuesta* válida', msg);
+        await msg.react('✖️');
+        return sock.sendMessage(msg.chat, { text: '《✧》 No se pudo obtener una *respuesta* válida.', edit: key });
       }
-      const clean = responseText.trim();
+      const clean = String(responseText).trim();
       const lang = detectLanguage(text, clean);
       if (lang) {
         const ext = langs[lang] ?? 'txt';
         const filename = `ꕥ respuesta.${ext}`;
-        const tableData = { title: '✎ ChatGPT', headers: ['Campo', 'Valor'], rows: [ ['Lenguaje', lang], ['Líneas', String(clean.split('\n').length)], ['Caracteres', String(clean.length)], ], };
+        const tableData = {
+          title: '✎ ChatGPT',
+          headers: ['Campo', 'Valor'],
+          rows: [
+            ['Lenguaje', lang],
+            ['Líneas', String(clean.split('\n').length)],
+            ['Caracteres', String(clean.length)],
+          ],
+        };
         await sock.sendMessage(msg.chat, { text: `ꕥ *ChatGPT* · respuesta en *${lang}*`, edit: key });
         await sock.sendCodeMessage(msg.chat, filename, clean, msg, tableData);
       } else {
@@ -122,6 +132,7 @@ export default {
       }
       await msg.react('✔️');
     } catch (e) {
+      await msg.react('✖️');
       await msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
     }
   },
