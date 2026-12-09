@@ -1,28 +1,49 @@
 import db from '#db';
 
+function normalizeText(str = '') {
+  return str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export default {
   command: ['setgenre'],
   category: 'profile',
   description: 'Establecer tu género.',
   run: async ({ msg, args, usedPrefix, command }) => {
-    const user = db.getUser(msg.sender);
-    const input = args.join(' ').toLowerCase();
-    if (!input) return msg.reply(`《✧》 Debes ingresar un género válido.\n✎ Ejemplos:\n> *${usedPrefix + command} hombre*\n> *${usedPrefix + command} mujer*`);    
-    const genresList = ['👑 Dios Griego', '👱🏼‍♂️ Hombre', '👱🏻‍♀️ Mujer', '🍄 Femboy', '🌈 Transgénero', '🌈 Gay', '🌈 Lesbiana', '🍁 No Binario', '🥖 Pansexual', '✨ Bisexual', '🏮 Slime', '🚫 Asexual', '😺 Therian', '🤖 Optimus Prime', '🍛 Tengo Hambre', '🍃 Solo Existo', '🤙🏻 Salmon ', '♠️ Tomboy',  '♣️ Gotica Culona'];
-    let genre = null;    
-    if (!isNaN(input)) {
-      const index = parseInt(input) - 1;
-      if (index >= 0 && index < genresList.length) {
-        genre = genresList[index];
-      }
+    const input = args.join(' ').trim();
+    if (!input) {
+      return msg.reply(`《✧》 Debes ingresar un género válido.\n✎ Ejemplos:\n> *${usedPrefix + command} hombre*\n> *${usedPrefix + command} mujer*`);
+    }
+
+    const genresList = [
+      '👑 Dios Griego', '👱🏼‍♂️ Hombre', '👱🏻‍♀️ Mujer', '🍄 Femboy', '🌈 Transgénero',
+      '🌈 Gay', '🌈 Lesbiana', '🍁 No Binario', '🥖 Pansexual', '✨ Bisexual',
+      '🏮 Slime', '🚫 Asexual', '😺 Therian', '🤖 Optimus Prime', '🍛 Tengo Hambre',
+      '🍃 Solo Existo', '🤙🏻 Salmon', '♠️ Tomboy', '♣️ Gotica Culona'
+    ];
+
+    let genre = null;
+    if (/^\d+$/.test(input)) {
+      const index = parseInt(input, 10) - 1;
+      if (index >= 0 && index < genresList.length) genre = genresList[index];
     } else {
-      const found = genresList.find(g => g.toLowerCase() === input);
-      if (found) genre = found;
-    }    
+      const cleanInput = normalizeText(input);
+      if (cleanInput) {
+        genre = genresList.find(g => normalizeText(g) === cleanInput)
+          || genresList.find(g => normalizeText(g).includes(cleanInput));
+      }
+    }
+
     if (!genre) {
       const opciones = genresList.map((g, i) => `${i + 1}. ${g}`).join('\n');
-      return msg.reply(`《✧》 Elije un género válido.\n\nOpciones:\n${opciones}`);
-    }    
+      return msg.reply(`《✧》 Elige un género válido.\n\nOpciones:\n${opciones}`);
+    }
+
     db.setUser(msg.sender, 'genre', genre);
     return msg.reply(`✎ Se ha establecido tu género como: *${genre}*`);
   },
