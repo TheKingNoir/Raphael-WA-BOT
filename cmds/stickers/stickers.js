@@ -16,16 +16,17 @@ const toWebp = async (buffer, isAnimated = false) => {
   return webp;
 };
 
-const isStickerUrl = (url) => {
-  return /^(https?:\/\/)?(www\.)?sticker\.ly\/s\/[a-zA-Z0-9]+$/i.test(url);
-};
+const isStickerUrl = (url) => /^(https?:\/\/)?(www\.)?sticker\.ly\/s\/[a-zA-Z0-9]+$/i.test(url);
 
 const searchPacks = async (query, attempt = 1) => {
   try {
     const { data } = await axios.get(`${global.APIs.yuki.url}/stickerly/search`, { params: { query, key: global.APIs.yuki.key }, timeout: 10000 });
     return data;
   } catch (e) {
-    if (e.response?.status === 429 && attempt <= 3) { await delay((e.response.headers['retry-after'] || 5) * 1000); return searchPacks(query, attempt + 1); }
+    if (e.response?.status === 429 && attempt <= 3) {
+      await delay((e.response.headers['retry-after'] || 5) * 1000);
+      return searchPacks(query, attempt + 1);
+    }
     throw e;
   }
 };
@@ -35,7 +36,10 @@ const downloadPack = async (url, attempt = 1) => {
     const { data } = await axios.get(`${global.APIs.yuki.url}/stickerly/detail`, { params: { url, key: global.APIs.yuki.key }, timeout: 10000 });
     return data;
   } catch (e) {
-    if (e.response?.status === 429 && attempt <= 3) { await delay((e.response.headers['retry-after'] || 5) * 1000); return downloadPack(url, attempt + 1); }
+    if (e.response?.status === 429 && attempt <= 3) {
+      await delay((e.response.headers['retry-after'] || 5) * 1000);
+      return downloadPack(url, attempt + 1);
+    }
     if (e.response?.status === 500) return { status: false, error: 500 };
     throw e;
   }
@@ -44,10 +48,7 @@ const downloadPack = async (url, attempt = 1) => {
 const filterRelevantPacks = (packs, query) => {
   const searchTerm = query.toLowerCase().trim();
   if (!searchTerm) return packs;
-  return packs.filter(pack => {
-    const packName = (pack.name || '').toLowerCase();
-    return packName.includes(searchTerm);
-  });
+  return packs.filter(pack => (pack.name || '').toLowerCase().includes(searchTerm));
 };
 
 export default {
@@ -56,25 +57,33 @@ export default {
   description: 'Buscar y descargar packs de stickers.',
   run: async ({ msg, sock, text }) => {
     try {
-      if (!text) return sock.reply(msg.chat, `《✧》 Ingresa un texto para buscar packs de stickers o una URL de sticker.ly.`, msg);
+      if (!text) return sock.reply(msg.chat, '《✧》 Ingresa un texto para buscar packs de stickers o una URL de sticker.ly.', msg);
+      if (!global.APIs?.yuki?.url) return sock.reply(msg.chat, '《✧》 La API de búsqueda de stickers no está configurada.', msg);
       await msg.react('🕒');
-      const name = db.getUser(msg.sender).name || msg.sender.split('@')[0];
+      const name = db.getUser(msg.sender)?.name || msg.sender.split('@')[0];
       let packData;
       const stickerMatch = text.match(/(?:sticker\.ly\/s\/)([a-zA-Z0-9]+)(?:\s|$)/);
       const url = stickerMatch ? 'https://sticker.ly/s/' + stickerMatch[1] : (isStickerUrl(text) ? text : null);
+
       if (url) {
-        let detail = await downloadPack(url);
+        const detail = await downloadPack(url);
         if (!detail || !detail.status || detail.error === 500) {
-          return sock.reply(msg.chat, `《✧》 El pack de la URL no está disponible o es privado.`, msg);
+          await msg.react('✖️');
+          return sock.reply(msg.chat, '《✧》 El pack de la URL no está disponible o es privado.', msg);
         }
-        if (!detail.detalles) return sock.reply(msg.chat, `《✧》 No se pudo obtener el pack desde la URL.`, msg);
+        if (!detail.detalles) {
+          await msg.react('✖️');
+          return sock.reply(msg.chat, '《✧》 No se pudo obtener el pack desde la URL.', msg);
+        }
         packData = detail.detalles;
       } else {
         const search = await searchPacks(text);
-        if (!search.status || !search.resultados?.length) return sock.reply(msg.chat, `《✧》 No se encontraron packs para *${text}*.`, msg);
+        if (!search.status || !search.resultados?.length) {
+          await msg.react('✖️');
+          return sock.reply(msg.chat, `《✧》 No se encontraron packs para *${text}*.`, msg);
+        }
         const relevantPacks = filterRelevantPacks(search.resultados, text);
-        let packsToTry = relevantPacks.length > 0 ? relevantPacks : search.resultados;
-        let selectedPack = null;
+        const packsToTry = relevantPacks.length > 0 ? relevantPacks : search.resultados;
         let detail = null;
         let intentos = 0;
         const maxIntentos = Math.min(packsToTry.length, 5);
@@ -84,8 +93,7 @@ export default {
           [indices[i], indices[j]] = [indices[j], indices[i]];
         }
         while (intentos < maxIntentos && !detail) {
-          const index = indices[intentos];
-          selectedPack = packsToTry[index];
+          const selectedPack = packsToTry[indices[intentos]];
           const res = await downloadPack(selectedPack.url);
           if (res?.status && res?.detalles?.stickers?.length > 0) {
             detail = res.detalles;
@@ -94,21 +102,25 @@ export default {
           intentos++;
         }
         if (!detail) {
-          return sock.reply(msg.chat, `《✧》 No se pudo descargar ningún pack válido.`, msg);
+          await msg.react('✖️');
+          return sock.reply(msg.chat, '《✧》 No se pudo descargar ningún pack válido.', msg);
         }
         packData = detail;
-      }      
-      const { name: packName, author, stickers, thumbnailUrl } = packData;      
-      if (!stickers?.length) {
-        return sock.reply(msg.chat, `《✧》 El pack no contiene stickers válidos.`, msg);
       }
-      const MAX_STICKERS = 50;
-      const selectedStickers = stickers.slice(0, MAX_STICKERS);
-      const [cover, stickerResults] = await Promise.all([(async () => {
+
+      const { name: packName, author, stickers, thumbnailUrl } = packData;
+      if (!stickers?.length) {
+        await msg.react('✖️');
+        return sock.reply(msg.chat, '《✧》 El pack no contiene stickers válidos.', msg);
+      }
+
+      const selectedStickers = stickers.slice(0, 50);
+      const [cover, stickerResults] = await Promise.all([
+        (async () => {
           try {
             return await sharp(await toBuffer(thumbnailUrl)).resize(96, 96, { fit: 'cover' }).webp({ quality: 60 }).toBuffer();
           } catch {
-            return await sharp({ create: { width: 96, height: 96, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } }}).webp().toBuffer();
+            return await sharp({ create: { width: 96, height: 96, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }).webp().toBuffer();
           }
         })(),
         Promise.all(selectedStickers.map(async (s) => {
@@ -119,9 +131,19 @@ export default {
           } catch {
             return null;
           }
-        })).then(results => results.filter(r => r !== null))]);      
-      if (!stickerResults.length) return sock.reply(msg.chat, `《✧》 No se pudieron procesar los stickers del pack.`, msg);
-      await sock.sendMessage(msg.chat, { stickerPack: { name: packName, publisher: author?.name || author?.username || `@${name}`, description: '𝐑𝐀𝐏𝐇𝐀𝐄𝐋 𝐖𝐀-𝐁𝐎𝐓', cover, stickers: stickerResults }}, { quoted: msg });      
+        })).then(results => results.filter(Boolean))
+      ]);
+
+      if (!stickerResults.length) {
+        await msg.react('✖️');
+        return sock.reply(msg.chat, '《✧》 No se pudieron procesar los stickers del pack.', msg);
+      }
+
+      await sock.sendMessage(
+        msg.chat,
+        { stickerPack: { name: packName, publisher: author?.name || author?.username || `@${name}`, description: '𝐑𝐀𝐏𝐇𝐀𝐄𝐋 𝐖𝐀-𝐁𝐎𝐓', cover, stickers: stickerResults } },
+        { quoted: msg }
+      );
       await msg.react('✔️');
     } catch (e) {
       await msg.react('✖️');
