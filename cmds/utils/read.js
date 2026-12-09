@@ -13,25 +13,32 @@ export default {
       await msg.react('🕒');
       const content = extractMessageContent(quoted.message || quoted);
       if (!content) {
+        await msg.react('✖️');
         return msg.reply('《✧》 No se pudo extraer el contenido.');
       }
-      const messageType = Object.keys(content)[0];
-      const mediaMessage = content[messageType];
-      const stream = await downloadContentFromMessage(mediaMessage, messageType.replace('Message', '').toLowerCase());
+      const mediaKey = Object.keys(content).find(k => /^(image|video|audio)Message$/i.test(k));
+      if (!mediaKey || !content[mediaKey]) {
+        await msg.react('✖️');
+        return msg.reply('《✧》 El mensaje citado no contiene una imagen, video o audio compatible.');
+      }
+      const mediaMessage = content[mediaKey];
+      const streamType = mediaKey.replace('Message', '').toLowerCase();
+      const stream = await downloadContentFromMessage(mediaMessage, streamType);
       if (!stream) {
+        await msg.react('✖️');
         return msg.reply('《✧》 No se pudo descargar el contenido.');
       }
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) {
-        buffer = Buffer.concat([buffer, chunk]);
-      }
-      if (/video/i.test(messageType)) {
+      const chunks = [];
+      for await (const chunk of stream) chunks.push(chunk);
+      const buffer = Buffer.concat(chunks);
+
+      if (streamType === 'video') {
         await sock.sendMessage(msg.chat, { video: buffer, caption: mediaMessage.caption || '', mimetype: 'video/mp4' }, { quoted: msg });
-      } else if (/image/i.test(messageType)) {
+      } else if (streamType === 'image') {
         await sock.sendMessage(msg.chat, { image: buffer, caption: mediaMessage.caption || '' }, { quoted: msg });
-      } else if (/audio/i.test(messageType)) {
-        await sock.sendMessage(msg.chat, { audio: buffer, mimetype: 'audio/ogg; codecs=opus', ptt: mediaMessage.ptt || false }, { quoted: msg });
-      }      
+      } else if (streamType === 'audio') {
+        await sock.sendMessage(msg.chat, { audio: buffer, mimetype: mediaMessage.mimetype || 'audio/ogg; codecs=opus', ptt: Boolean(mediaMessage.ptt) }, { quoted: msg });
+      }
       await msg.react('✔️');
     } catch (e) {
       await msg.react('✖️');
