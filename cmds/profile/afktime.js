@@ -13,10 +13,12 @@ const formatTiempo = (ms) => {
 };
 
 export async function before({ msg, sock }) {
+  if (!msg?.sender || msg.isBot || msg.fromMe || !sock?.user?.id) return true;
   const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-  const settings = db.getSettings(botJid);
-  const currency = settings?.currency || 'coins';
-  let user = db.getChatUser(msg.chat, msg.sender);
+  const settings = db.getSettings(botJid) || {};
+  const currency = settings.currency || 'coins';
+  const user = db.getChatUser(msg.chat, msg.sender);
+
   if (typeof user.afk === 'number' && user.afk > -1) {
     const ms = Date.now() - user.afk;
     const minutos = Math.floor(ms / 60000);
@@ -27,24 +29,23 @@ export async function before({ msg, sock }) {
       coins += Math.floor(Math.random() * (1500 - 300 + 1)) + 300;
     }
     const newCoins = (user.coins || 0) + coins;
-    db.setChatUser(msg.chat, msg.sender, 'coins', newCoins);
+    db.setChatUser(msg.chat, msg.sender, { coins: newCoins, afk: -1, afkReason: '' });
     const tiempo = formatTiempo(ms);
-    const recompensa = coins > 0 ? `\n> ○ Recompensa » *${coins} ${currency}*` : '';
+    const recompensa = coins > 0 ? `\n> ○ Recompensa » *${coins.toLocaleString()} ${currency}*` : '';
     const userData = db.getUser(msg.sender);
-    await sock.reply(msg.chat, `ꕥ *${userData?.name || 'Usuario'}* Dejaste de estar inactivo.\n> ○ Motivo » *${user.afkReason || 'sin especificar'}*\n> ○ Tiempo inactivo » *${tiempo}* ${recompensa}`, msg);
-    db.setChatUser(msg.chat, msg.sender, 'afk', -1);
-    db.setChatUser(msg.chat, msg.sender, 'afkReason', '');
+    await sock.reply(msg.chat, `ꕥ *${userData?.name || 'Usuario'}* dejaste de estar inactivo.\n> ○ Motivo » *${user.afkReason || 'sin especificar'}*\n> ○ Tiempo inactivo » *${tiempo}*${recompensa}`, msg).catch(() => {});
   }
+
   let jids = [...(msg.mentionedJid || []), ...(msg.quoted?.sender ? [msg.quoted.sender] : [])];
-  jids = [...new Set(jids.filter(j => j && j.endsWith('@s.whatsapp.net') && j !== 'status@broadcast'))];
+  jids = [...new Set(jids.filter(j => j && j !== 'status@broadcast' && j !== msg.sender))];
   for (const jid of jids) {
     const target = db.getChatUser(msg.chat, jid);
     if (!target || typeof target.afk !== 'number' || target.afk < 0) continue;
     const ms = Date.now() - target.afk;
     const tiempo = formatTiempo(ms);
     const userData = db.getUser(jid);
-    await sock.reply(msg.chat, `ꕥ El usuario *${userData?.name || 'Usuario'}* está AFK.\n> ○ Motivo » *${target.afkReason || 'sin especificar'}*\n> ○ Tiempo inactivo » *${tiempo}*`, msg);
+    await sock.reply(msg.chat, `ꕥ El usuario *${userData?.name || 'Usuario'}* está AFK.\n> ○ Motivo » *${target.afkReason || 'sin especificar'}*\n> ○ Tiempo inactivo » *${tiempo}*`, msg).catch(() => {});
     msg.isCommands = true;
   }
   return true;
-};
+}
