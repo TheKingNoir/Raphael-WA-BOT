@@ -1,4 +1,5 @@
 import db from '#db';
+
 export default {
   command: ['sell', 'vender'],
   category: 'gacha',
@@ -10,23 +11,28 @@ export default {
     if (chat.adminonly || !chat.gacha) {
       return msg.reply(`ꕥ Los comandos de *Gacha* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}gacha on*`);
     }
-    const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const settings = db.getSettings(botId);
-    const currency = settings?.currency;
+
+    const botId = sock?.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : '';
+    const settings = (botId ? db.getSettings(botId) : null) || {};
+    const currency = settings.currency || 'coins';
+
     try {
       if (args.length < 2) {
         return msg.reply(`❀ Debes especificar un precio para subastar el personaje.\n> Ejemplo » *${usedPrefix + command} 5000 Anya Alstreim*`);
       }
-      const price = parseInt(args[0]);
-      if (isNaN(price) || price < 2000) {
+
+      const price = parseInt(args[0], 10);
+      if (!/^\d+$/.test(args[0]) || isNaN(price) || price < 2000) {
         return msg.reply(`ꕥ El precio mínimo para subastar un personaje es de *¥2,000 ${currency}*.`);
       }
       if (price > 100_000_000) {
         return msg.reply(`ꕥ El precio máximo permitido para subastar un personaje es de *¥100,000,000 ${currency}*.`);
       }
-      const name = args.slice(1).join(' ').toLowerCase();
+
+      const name = args.slice(1).join(' ').trim().toLowerCase();
       const chatUserData = db.getChatUser(chatId, userId);
       const ownedIds = Array.isArray(chatUserData?.characters) ? chatUserData.characters : [];
+
       let idSell = null;
       let charSell = null;
       for (const cid of ownedIds) {
@@ -38,13 +44,23 @@ export default {
           break;
         }
       }
-      if (!idSell || !charSell) return msg.reply(`ꕥ No se ha encontrado al personaje *${args.slice(1).join(' ')}* reclamado por ti.`);
-      if (!chat.sales) chat.sales = {};
+
+      if (!idSell || !charSell) {
+        return msg.reply(`ꕥ No se ha encontrado al personaje *${args.slice(1).join(' ').trim()}* reclamado por ti.`);
+      }
+
+      if (!chat.sales || typeof chat.sales !== 'object') chat.sales = {};
       chat.sales[idSell] = { name: charSell.name, user: userId, price, time: Date.now() };
       db.setChat(chatId, 'sales', chat.sales);
-      const sellerGlobal = db.getUser(userId);
-      let sellerName = sellerGlobal?.name?.trim() || userId.split('@')[0];
-      msg.reply(`✎ *${charSell.name}* ha sido puesto a la venta!\n❀ Vendedor » *${sellerName}*\n⛁ Valor » *¥${price.toLocaleString()} ${currency}*\nⴵ Expira en » *3 dias*\n> Puedes ver los personajes en venta usando *${usedPrefix}wshop*`);
+
+      const sellerName = db.getUser(userId)?.name?.trim() || userId.split('@')[0];
+      msg.reply(
+        `✎ *${charSell.name}* ha sido puesto a la venta!\n` +
+        `❀ Vendedor » *${sellerName}*\n` +
+        `⛁ Valor » *¥${price.toLocaleString()} ${currency}*\n` +
+        `ⴵ Expira en » *3 días*\n` +
+        `> Puedes ver los personajes en venta usando *${usedPrefix}wshop*`
+      );
     } catch (e) {
       await msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
     }
