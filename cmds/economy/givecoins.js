@@ -28,8 +28,9 @@ export default {
       return msg.reply('ꕥ El usuario mencionado no está registrado en el bot.');
     }
 
-    const rawCantidad = args[0]?.replace(/[¥$,]/g, '').toLowerCase();
-    const cantidad = rawCantidad === 'all' ? (senderData.bank || 0) : parseInt(rawCantidad, 10);
+    const amountArg = args.find(a => !a.startsWith('@')) || args[0];
+    const rawCantidad = String(amountArg || '').replace(/[¥$,]/g, '').trim().toLowerCase();
+    const cantidad = rawCantidad === 'all' ? (senderData.bank || 0) : (/^\d+$/.test(rawCantidad) ? parseInt(rawCantidad, 10) : NaN);
     if (!rawCantidad || isNaN(cantidad) || cantidad <= 0) {
       return msg.reply(`ꕥ Ingresa una cantidad válida de *${monedas}* para transferir.`);
     }
