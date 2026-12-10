@@ -13,7 +13,7 @@ const DEFAULT_CONFIG = {
   prefix: '!',
   menuCmdIcon: '✨',
   menuDescIcon: '☞︎',
-  menuSeparator: '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈'
+  menuSeparator: '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄'
 };
 
 function ensureStore() {
@@ -217,7 +217,7 @@ export function updateSubbotConfig(code, partialConfig = {}) {
     next.menuDescIcon = partialConfig.menuDescIcon.trim().slice(0, 16);
   }
   if (typeof partialConfig.menuSeparator === 'string') {
-    next.menuSeparator = partialConfig.menuSeparator.trim().slice(0, 40);
+    next.menuSeparator = partialConfig.menuSeparator.trim().slice(0, 120);
   }
 
   token.config = next;
