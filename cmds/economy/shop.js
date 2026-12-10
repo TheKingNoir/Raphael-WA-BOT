@@ -1,20 +1,50 @@
 import db from '#db';
+
+function parseJsonObj(val) {
+  if (!val) return {};
+  if (typeof val === 'object') return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 export default {
   command: ['shop', 'tienda', 'buy', 'comprar', 'inventory', 'inv', 'inventario'],
   category: 'economy',
   description: 'Ver la tienda del bot.',
-  run: async ({ msg, sock, args, usedPrefix, command, text }) => {
+  run: async ({ msg, sock, args, usedPrefix, command }) => {
     const chat = db.getChat(msg.chat);
     if (chat.adminonly || !chat.economy) {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
-    }    
+    }
+
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const settings = db.getSettings(botId);
-    const currency = settings?.currency
-    let user = db.getChatUser(msg.chat, msg.sender);
+    const settings = db.getSettings(botId) || {};
+    const currency = settings.currency || 'coins';
+    const user = db.getChatUser(msg.chat, msg.sender);
+    user.weapons = parseJsonObj(user.weapons);
+    user.tools = parseJsonObj(user.tools);
+    user.inventory = parseJsonObj(user.inventory);
     const users = db.getUser(msg.sender);
-    const armas = [{ id: 'espada', name: 'Espada', price: 8000, durability: 100, description: 'Para aventura', tipo: 'Combate' }, { id: 'hacha', name: 'Hacha', price: 7500, durability: 100, description: 'Para mazmorra', tipo: 'Combate' }, { id: 'arco', name: 'Arco', price: 7000, durability: 100, description: 'Para cazar', tipo: 'Combate' }];    
-    const herramientas = [{ id: 'pico', name: 'Pico', price: 6500, durability: 100, description: 'Para minar', tipo: 'Equipo' }, { id: 'caña', name: 'Caña de pescar', price: 6000, durability: 100, description: 'Para pescar', tipo: 'Equipo' }, { id: 'totem', name: 'Totem', price: 4000, durability: 3, description: 'Para ritual', tipo: 'Consumible' }, { id: 'pocion', name: 'Pocion', price: 1500, durability: 1, description: 'Restaura magia', tipo: 'Consumible' }];
+
+    const armas = [
+      { id: 'espada', name: 'Espada', price: 8000, durability: 100, description: 'Para aventura', tipo: 'Combate' },
+      { id: 'hacha', name: 'Hacha', price: 7500, durability: 100, description: 'Para mazmorra', tipo: 'Combate' },
+      { id: 'arco', name: 'Arco', price: 7000, durability: 100, description: 'Para cazar', tipo: 'Combate' }
+    ];
+    const herramientas = [
+      { id: 'pico', name: 'Pico', price: 6500, durability: 100, description: 'Para minar', tipo: 'Equipo' },
+      { id: 'caña', name: 'Caña de pescar', price: 6000, durability: 100, description: 'Para pescar', tipo: 'Equipo' },
+      { id: 'totem', name: 'Totem', price: 4000, durability: 3, description: 'Para ritual', tipo: 'Consumible' },
+      { id: 'pocion', name: 'Pocion', price: 1500, durability: 1, description: 'Restaura magia', tipo: 'Consumible' }
+    ];
+
     const commandType = command.toLowerCase();
     if (commandType === 'inventory' || commandType === 'inv' || commandType === 'inventario') {
       const userName = users?.name || msg.pushName || 'Usuario';
@@ -23,40 +53,31 @@ export default {
       invMessage += `♡ Salud › *${user.health || 0}/100*\n`;
       invMessage += `♛ Stamina › *${user.stamina || 0}/100*\n`;
       invMessage += `⸙ Magia › *${user.magic || 0}/100*\n`;
+
       let hasItems = false;
-      if (user.weapons && Object.keys(user.weapons).length > 0) {
+      if (Object.keys(user.weapons).length > 0) {
         hasItems = true;
-        const weaponCount = Object.keys(user.weapons).length;
-        invMessage += `\nꕥ Armas › *${weaponCount}*`;
+        invMessage += `\nꕥ Armas › *${Object.keys(user.weapons).length}*`;
         for (const [id, weapon] of Object.entries(user.weapons)) {
           const armaInfo = armas.find(a => a.id === id);
-          if (armaInfo) {
-            invMessage += `\n○ ${armaInfo.name} › *${weapon.durability}/${weapon.maxDurability}*`;
-          }
+          if (armaInfo) invMessage += `\n○ ${armaInfo.name} › *${weapon.durability}/${weapon.maxDurability}*`;
         }
       }
-      if (user.tools && Object.keys(user.tools).length > 0) {
+      if (Object.keys(user.tools).length > 0) {
         hasItems = true;
-        const toolCount = Object.keys(user.tools).length;
-        invMessage += `\n\n𖢺 Equipo › *${toolCount}*`;
+        invMessage += `\n\n𖢺 Equipo › *${Object.keys(user.tools).length}*`;
         for (const [id, tool] of Object.entries(user.tools)) {
           const toolInfo = herramientas.find(t => t.id === id);
-          if (toolInfo) {
-            invMessage += `\n○ ${toolInfo.name} › *${tool.durability}/${tool.maxDurability}*`;
-          }
+          if (toolInfo) invMessage += `\n○ ${toolInfo.name} › *${tool.durability}/${tool.maxDurability}*`;
         }
       }
-      const tieneTotem = (user.inventory?.totem || 0) > 0;
-      const tienePocion = (user.inventory?.pocion || 0) > 0;
+      const tieneTotem = (user.inventory.totem || 0) > 0;
+      const tienePocion = (user.inventory.pocion || 0) > 0;
       if (tieneTotem || tienePocion) {
         hasItems = true;
         invMessage += `\n\n𖣺 Consumibles`;
-        if (tieneTotem) {
-          invMessage += `\n○ Totem › *${user.inventory.totem}*`;
-        }
-        if (tienePocion) {
-          invMessage += `\n○ Pocion › *${user.inventory.pocion}*`;
-        }
+        if (tieneTotem) invMessage += `\n○ Totem › *${user.inventory.totem}*`;
+        if (tienePocion) invMessage += `\n○ Pocion › *${user.inventory.pocion}*`;
       }
       if (!hasItems) {
         invMessage += `\n\nTu inventario está vacío.\nCompra items en la tienda usando: *${usedPrefix}shop*`;
@@ -64,20 +85,19 @@ export default {
       await sock.sendMessage(msg.chat, { text: invMessage }, { quoted: msg });
       return;
     }
+
     if (commandType === 'shop' || commandType === 'tienda') {
       try {
-        const armasDisponibles = armas.filter(item => !user.weapons?.[item.id]);
+        const armasDisponibles = armas.filter(item => !user.weapons[item.id]);
         const herramientasDisponibles = herramientas.filter(item => {
-          if (item.id === 'totem' || item.id === 'pocion') {
-            return true;
-          }
-          return !user.tools?.[item.id];
+          if (item.id === 'totem' || item.id === 'pocion') return true;
+          return !user.tools[item.id];
         });
         const itemsDisponibles = [...armasDisponibles, ...herramientasDisponibles];
         if (itemsDisponibles.length === 0) {
-          return msg.reply(`*☆ Item Shop \`≧◠ᴥ◠≦\`*\n\nꕥ En estos momentos la tienda está cerrada por reabastecimiento.\n\n> ꕥ Has comprado todos los objetos disponibles.`);
+          return msg.reply('*☆ Item Shop `≧◠ᴥ◠≦`*\n\nꕥ En estos momentos la tienda está cerrada por reabastecimiento.\n\n> ꕥ Has comprado todos los objetos disponibles.');
         }
-        const page = parseInt(args[0]) || 1;
+        const page = parseInt(args[0], 10) || 1;
         const porPagina = 10;
         const totalPaginas = Math.ceil(itemsDisponibles.length / porPagina);
         if (page < 1 || page > totalPaginas) {
@@ -90,28 +110,19 @@ export default {
           if (item.id === 'pocion') {
             const magiaActual = user.magic || 0;
             const magiaFaltante = 100 - magiaActual;
-            const efecto = magiaFaltante > 0 ? Math.min(magiaFaltante, 100) : 0;
-            if (efecto === 0) {
-              descripcion = 'Poción mágica';
-            } else {
-              descripcion = `Restaura ${efecto} puntos de magia (${efecto}/100)`;
-            }
+            descripcion = magiaFaltante > 0 ? `Restaura ${magiaFaltante} puntos de magia (${magiaFaltante}/100)` : 'Poción mágica';
           }
-          let durabilidadText = '';
-          if (item.tipo === 'Consumible') {
-            durabilidadText = `ⴵ Usos » *${item.durability}*`;
-          } else {
-            durabilidadText = `ⴵ Durabilidad » *${item.durability}*`;
-          }
+          const durabilidadText = item.tipo === 'Consumible' ? `ⴵ Usos » *${item.durability}*` : `ⴵ Durabilidad » *${item.durability}*`;
           listado.push(`❀ *${item.name}* (${item.tipo}):\n> ⛁ Precio » *¥${item.price.toLocaleString()} ${currency}*\n> ❖ Descripcion » *${descripcion}*\n> ${durabilidadText}`);
         }
-        const mensaje = `*☆ Item Shop \`≧◠ᴥ◠≦\`*\n❏ Objetos disponibles <${itemsDisponibles.length}>:\n\n` + listado.join('\n\n') + `\n\n> • Paginá *${page}* de *${totalPaginas}*`;
+        const mensaje = `*☆ Item Shop \`≧◠ᴥ◠≦\`*\n❏ Objetos disponibles <${itemsDisponibles.length}>:\n\n` + listado.join('\n\n') + `\n\n> • Página *${page}* de *${totalPaginas}*`;
         msg.reply(mensaje);
       } catch (e) {
         await msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
       }
       return;
     }
+
     if (commandType === 'buy' || commandType === 'comprar') {
       const itemArg = args[0];
       if (!itemArg) {
@@ -123,20 +134,12 @@ export default {
         const allItems = [...armas, ...herramientas];
         for (const item of allItems) {
           const categoria = armas.some(a => a.id === item.id) ? 'arma' : 'herramienta';
-          let puedeComprar = true;
-          if (categoria === 'arma') {
-            if (user.weapons?.[item.id]) puedeComprar = false;
-          } else if (categoria === 'herramienta' && item.id !== 'totem' && item.id !== 'pocion') {
-            if (user.tools?.[item.id]) puedeComprar = false;
-          }
-          if (puedeComprar) {
-            itemsAComprar.push(item);
-            totalCosto += item.price;
-          }
+          if (categoria === 'arma' && user.weapons[item.id]) continue;
+          if (categoria === 'herramienta' && item.id !== 'totem' && item.id !== 'pocion' && user.tools[item.id]) continue;
+          itemsAComprar.push(item);
+          totalCosto += item.price;
         }
-        if (itemsAComprar.length === 0) {
-          return msg.reply(`ꕥ Ya tienes todos los items disponibles.`);
-        }
+        if (itemsAComprar.length === 0) return msg.reply('ꕥ Ya tienes todos los items disponibles.');
         if ((user.coins || 0) < totalCosto) {
           return msg.reply(`ꕥ No tienes suficientes ${currency} para comprar todo.\n⛁ Necesitas: *¥${totalCosto.toLocaleString()}*\n⛁ Tienes: *¥${(user.coins || 0).toLocaleString()}*`);
         }
@@ -144,12 +147,10 @@ export default {
           const categoria = armas.some(a => a.id === item.id) ? 'arma' : 'herramienta';
           if (categoria === 'arma') {
             user.weapons[item.id] = { durability: item.durability, maxDurability: item.durability };
-          } else if (categoria === 'herramienta') {
-            if (item.id === 'totem' || item.id === 'pocion') {
-              user.inventory[item.id] = (user.inventory[item.id] || 0) + 1;
-            } else {
-              user.tools[item.id] = { durability: item.durability, maxDurability: item.durability };
-            }
+          } else if (item.id === 'totem' || item.id === 'pocion') {
+            user.inventory[item.id] = (user.inventory[item.id] || 0) + 1;
+          } else {
+            user.tools[item.id] = { durability: item.durability, maxDurability: item.durability };
           }
         }
         db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
@@ -158,22 +159,21 @@ export default {
         db.setChatUser(msg.chat, msg.sender, 'coins', (user.coins || 0) - totalCosto);
         return msg.reply(`ꕥ Has comprado todos los items disponibles (${itemsAComprar.length} items) por *¥${totalCosto.toLocaleString()} ${currency}*.`);
       }
-      const itemsInput = args.join(' ').split(',').map(item => item.trim().toLowerCase());
+
+      const itemsInput = args.join(' ').split(',').map(item => item.trim().toLowerCase()).filter(Boolean);
       const itemsToBuy = [];
       const itemsNoEncontrados = [];
       const itemsYaTiene = [];
       for (const itemInput of itemsInput) {
-        let item = null;
-        let categoria = null;
-        item = armas.find(i => i.id === itemInput);
-        if (item) categoria = 'arma';
+        let item = armas.find(i => i.id === itemInput);
+        let categoria = item ? 'arma' : null;
         if (!item) {
           item = herramientas.find(i => i.id === itemInput);
           if (item) categoria = 'herramienta';
         }
         if (!item) {
           const allItems = [...armas, ...herramientas];
-          const num = parseInt(itemInput);
+          const num = parseInt(itemInput, 10);
           if (num >= 1 && num <= allItems.length) {
             item = allItems[num - 1];
             categoria = armas.some(a => a.id === item.id) ? 'arma' : 'herramienta';
@@ -183,66 +183,51 @@ export default {
           itemsNoEncontrados.push(itemInput);
           continue;
         }
-        if (categoria === 'arma') {
-          if (user.weapons?.[item.id]) {
-            itemsYaTiene.push(item.name);
-            continue;
-          }
-        } else if (categoria === 'herramienta' && item.id !== 'totem' && item.id !== 'pocion') {
-          if (user.tools?.[item.id]) {
-            itemsYaTiene.push(item.name);
-            continue;
-          }
+        if (categoria === 'arma' && user.weapons[item.id]) {
+          itemsYaTiene.push(item.name);
+          continue;
+        }
+        if (categoria === 'herramienta' && item.id !== 'totem' && item.id !== 'pocion' && user.tools[item.id]) {
+          itemsYaTiene.push(item.name);
+          continue;
         }
         itemsToBuy.push({ item, categoria });
       }
+
       if (itemsToBuy.length === 0) {
-        let mensajeError = `ꕥ No se pudo comprar ningún item.`;
-        if (itemsNoEncontrados.length > 0) {
-          mensajeError += `\n> Items no encontrados: *${itemsNoEncontrados.join(', ')}*`;
-        }
-        if (itemsYaTiene.length > 0) {
-          mensajeError += `\n> Ya tienes: *${itemsYaTiene.join(', ')}*`;
-        }
+        let mensajeError = 'ꕥ No se pudo comprar ningún item.';
+        if (itemsNoEncontrados.length > 0) mensajeError += `\n> Items no encontrados: *${itemsNoEncontrados.join(', ')}*`;
+        if (itemsYaTiene.length > 0) mensajeError += `\n> Ya tienes: *${itemsYaTiene.join(', ')}*`;
         return msg.reply(mensajeError);
       }
-      let costoTotal = 0;
-      for (const { item } of itemsToBuy) {
-        costoTotal += item.price;
-      }
+
+      const costoTotal = itemsToBuy.reduce((acc, x) => acc + x.item.price, 0);
       if ((user.coins || 0) < costoTotal) {
         return msg.reply(`ꕥ No tienes suficientes ${currency}.\n⛁ Necesitas: *¥${costoTotal.toLocaleString()}*\n⛁ Tienes: *¥${(user.coins || 0).toLocaleString()}*`);
       }
+
       const itemsComprados = [];
       for (const { item, categoria } of itemsToBuy) {
         if (categoria === 'arma') {
           user.weapons[item.id] = { durability: item.durability, maxDurability: item.durability };
-          itemsComprados.push(item.name);
-        } else if (categoria === 'herramienta') {
-          if (item.id === 'totem' || item.id === 'pocion') {
-            user.inventory[item.id] = (user.inventory[item.id] || 0) + 1;
-            itemsComprados.push(item.name);
-          } else {
-            user.tools[item.id] = { durability: item.durability, maxDurability: item.durability };
-            itemsComprados.push(item.name);
-          }
+        } else if (item.id === 'totem' || item.id === 'pocion') {
+          user.inventory[item.id] = (user.inventory[item.id] || 0) + 1;
+        } else {
+          user.tools[item.id] = { durability: item.durability, maxDurability: item.durability };
         }
+        itemsComprados.push(item.name);
       }
+
       db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
       db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);
       db.setChatUser(msg.chat, msg.sender, 'inventory', user.inventory);
-      db.setChatUser(msg.chat, msg.sender, 'coins', (user.coins || 0) - costoTotal);      
-      let mensajeFinal = `ꕥ Compra exitosa:\n`;
-      mensajeFinal += `> Items: *${itemsComprados.join(', ')}*\n`;
-      mensajeFinal += `> Total: *¥${costoTotal.toLocaleString()} ${currency}*`;
+      db.setChatUser(msg.chat, msg.sender, 'coins', (user.coins || 0) - costoTotal);
+
+      let mensajeFinal = `ꕥ Compra exitosa:\n> Items: *${itemsComprados.join(', ')}*\n> Total: *¥${costoTotal.toLocaleString()} ${currency}*`;
       if (itemsNoEncontrados.length > 0 || itemsYaTiene.length > 0) {
-        mensajeFinal += `\n\n> Notas:`;
-        if (itemsNoEncontrados.length > 0) {
-          mensajeFinal += `\n> • Items no encontrados: *${itemsNoEncontrados.join(', ')}*`;
-        }
-        if (itemsYaTiene.length > 0) {
-          mensajeFinal += `\n> • Ya tienes: *${itemsYaTiene.join(', ')}*`;
-        }
+        mensajeFinal += '\n\n> Notas:';
+        if (itemsNoEncontrados.length > 0) mensajeFinal += `\n> • Items no encontrados: *${itemsNoEncontrados.join(', ')}*`;
+        if (itemsYaTiene.length > 0) mensajeFinal += `\n> • Ya tienes: *${itemsYaTiene.join(', ')}*`;
       }
       return msg.reply(mensajeFinal);
     }
