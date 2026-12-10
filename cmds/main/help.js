@@ -36,7 +36,7 @@ function buildCategorySection(cat, cmds, prefix, style = {}) {
   const desc = cmds.desc;
   const cmdIcon = style.cmdIcon || '✨';
   const descIcon = style.descIcon || '☞︎';
-  const separator = style.separator !== undefined ? style.separator : '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈';
+  const separator = style.separator !== undefined ? style.separator : '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄┄꯭ׄ┄꯭┄꯭ׄ';
   let section = `╔═══ • ${header}• ═══ •☘︎• ══╗\n`;
   section += `> ✐ ${desc}\n`;
   for (const cmd of cmds.cmds) {
