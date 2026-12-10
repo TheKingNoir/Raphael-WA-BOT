@@ -3,6 +3,8 @@ import moment from 'moment-timezone';
 import { commands } from '#core/cmds';
 import db from '#db';
 
+const DEFAULT_SEPARATOR = '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄';
+
 const bodyMenu = `> ¡Hola! *@$sender*, Soy $namebot y aquí te dejo mi lista de comandos.
 
 ╔ׄ─ְ─┅፝֟─ׅ━⃜─╱݃╳⵿╱⵿╲⵿╳݃╲─━ׅ⃜─፝֟┅─݄─ֺ╗
@@ -36,7 +38,7 @@ function buildCategorySection(cat, cmds, prefix, style = {}) {
   const desc = cmds.desc;
   const cmdIcon = style.cmdIcon || '✨';
   const descIcon = style.descIcon || '☞︎';
-  const separator = style.separator !== undefined ? style.separator : '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄┄꯭ׄ┄꯭┄꯭ׄ';
+  const separator = style.separator !== undefined ? style.separator : DEFAULT_SEPARATOR;
   let section = `╔═══ • ${header}• ═══ •☘︎• ══╗\n`;
   section += `> ✐ ${desc}\n`;
   for (const cmd of cmds.cmds) {
@@ -95,7 +97,7 @@ export default {
         descIcon: subCfg?.menuDescIcon || ownSettings.menuDescIcon || '☞︎',
         separator: subCfg?.menuSeparator !== undefined
           ? subCfg.menuSeparator
-          : (ownSettings.menuSeparator !== undefined ? ownSettings.menuSeparator : '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈')
+          : (ownSettings.menuSeparator !== undefined ? ownSettings.menuSeparator : DEFAULT_SEPARATOR)
       };
       const content = cat
         ? buildCategorySection(cat, commands[cat], displayPrefix, menuStyle)
@@ -107,12 +109,18 @@ export default {
         : 'Oculto por privacidad';
 
       const replacements = {
-        $owner: ownerDisplay,$device: device,
-        $tiempo: tiempo,$tempo: tempo,
-        $users: usersCount.toLocaleString(),$link: link,
-        $cat: category,$sender: sender,
-        $botname: botname,$namebot: namebot,
-        $prefix: displayPrefix,$uptime: time,
+        $owner: ownerDisplay,
+        $device: device,
+        $tiempo: tiempo,
+        $tempo: tempo,
+        $users: usersCount.toLocaleString(),
+        $link: link,
+        $cat: category,
+        $sender: sender,
+        $botname: botname,
+        $namebot: namebot,
+        $prefix: displayPrefix,
+        $uptime: time,
       };
       for (const [key, value] of Object.entries(replacements)) {
         menu = menu.replace(new RegExp(`\\${key}`, 'g'), () => String(value ?? ''));
