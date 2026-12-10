@@ -19,15 +19,21 @@ export default {
   category: 'economy',
   description: 'Hacer ritos de invocación.',
   run: async ({ msg, sock, usedPrefix }) => {
-    const chat = db.getChat(msg.chat);
+    const chat = db.getChat(msg.chat) || {};
     if (chat.adminonly || !chat.economy) {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
     }
-    const botId = sock?.user?.id.split(':')[0] + '@s.whatsapp.net';
-    const botSettings = db.getSettings(botId) || {};
+
+    const botId = sock?.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : '';
+    const botSettings = (botId ? db.getSettings(botId) : null) || {};
     const monedas = botSettings.currency || 'coins';
     const user = db.getChatUser(msg.chat, msg.sender);
     user.inventory = parseJsonObj(user.inventory);
+
+    const totems = Number(user.inventory?.totem) || 0;
+    if (totems <= 0) {
+      return msg.reply(`ꕥ Necesitas un Tótem de Invocación para realizar el ritual.\n> Compra en la tienda con: *${usedPrefix}buy totem*`);
+    }
 
     const remaining = (user.lastinvoke || 0) - Date.now();
     if (remaining > 0) {
@@ -43,9 +49,6 @@ export default {
     if ((user.health || 0) < 10) {
       return msg.reply(`ꕥ No tienes suficiente salud para realizar el ritual.\n> Usa *${usedPrefix}heal* para curarte.`);
     }
-    if (!user.inventory?.totem || user.inventory.totem <= 0) {
-      return msg.reply(`ꕥ Necesitas un Tótem de Invocación para realizar el ritual.\n> Compra en la tienda con: *${usedPrefix}buy totem*`);
-    }
 
     const staminaConsumed = Math.floor(Math.random() * 5) + 1;
     const magicConsumed = Math.floor(Math.random() * 12) + 1;
@@ -54,15 +57,15 @@ export default {
     user.stamina = Math.max(0, (user.stamina || 0) - staminaConsumed);
     user.magic = Math.max(0, (user.magic || 0) - magicConsumed);
     user.health = Math.max(0, (user.health || 0) - saludConsumed);
-    user.inventory.totem -= 1;
+    user.inventory.totem = totems - 1;
     if (user.inventory.totem <= 0) delete user.inventory.totem;
+
+    user.lastinvoke = Date.now() + 12 * 60 * 1000;
 
     db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);
     db.setChatUser(msg.chat, msg.sender, 'magic', user.magic);
     db.setChatUser(msg.chat, msg.sender, 'health', user.health);
     db.setChatUser(msg.chat, msg.sender, 'inventory', user.inventory);
-
-    user.lastinvoke = Date.now() + 12 * 60 * 1000;
     db.setChatUser(msg.chat, msg.sender, 'lastinvoke', user.lastinvoke);
 
     const roll = Math.random();
@@ -94,12 +97,11 @@ export default {
 };
 
 function msToTime(duration) {
-  let seconds = Math.floor((duration / 1000) % 60);
-  let minutes = Math.floor((duration / (1000 * 60)) % 60);
-  minutes = minutes < 10 ? '0' + minutes : minutes;
-  seconds = seconds < 10 ? '0' + seconds : seconds;
-  if (minutes === '00') return `${seconds} segundo${seconds > 1 ? 's' : ''}`;
-  return `${minutes} minuto${minutes > 1 ? 's' : ''}, ${seconds} segundo${seconds > 1 ? 's' : ''}`;
+  const totalSeconds = Math.max(1, Math.ceil(duration / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes === 0) return `${seconds} segundo${seconds === 1 ? '' : 's'}`;
+  return `${minutes} minuto${minutes === 1 ? '' : 's'}, ${seconds} segundo${seconds === 1 ? '' : 's'}`;
 }
 
 function pickRandom(list) {
