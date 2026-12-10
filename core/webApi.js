@@ -343,7 +343,10 @@ async function handleRequest(req, res) {
         config: {
           botName: dbCfg.botname || dbCfg.namebot || tokenCfg.botName || 'Raphael Bot',
           prefix: dbPrefix || tokenCfg.prefix || '!',
-          menuImage: dbCfg.banner || tokenCfg.menuImage || ''
+          menuImage: dbCfg.banner || tokenCfg.menuImage || '',
+          menuCmdIcon: tokenCfg.menuCmdIcon || '✨',
+          menuDescIcon: tokenCfg.menuDescIcon || '☞︎',
+          menuSeparator: tokenCfg.menuSeparator !== undefined ? tokenCfg.menuSeparator : '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈'
         }
       });
     }
@@ -385,7 +388,15 @@ async function handleRequest(req, res) {
 
     // 7. Guardar personalización (pestaña Personalizar)
     if (req.method === 'POST' && pathname === '/api/subbot/config/save') {
-      const { phone, botName, prefix, menuImage } = await readBody(req);
+      const {
+        phone,
+        botName,
+        prefix,
+        menuImage,
+        menuCmdIcon,
+        menuDescIcon,
+        menuSeparator
+      } = await readBody(req);
       const clean = normalizeSubbotPhone(phone);
       if (!clean) {
         return sendJson(res, 400, { ok: false, message: 'Falta el número del sub-bot.' });
@@ -405,7 +416,14 @@ async function handleRequest(req, res) {
         });
       }
 
-      const updated = updateSubbotConfig(token.code, { botName, prefix, menuImage });
+      const updated = updateSubbotConfig(token.code, {
+        botName,
+        prefix,
+        menuImage,
+        menuCmdIcon,
+        menuDescIcon,
+        menuSeparator
+      });
       syncConfigToSqlite(clean, updated);
 
       return sendJson(res, 200, {
