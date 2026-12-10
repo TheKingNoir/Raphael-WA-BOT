@@ -10,7 +10,10 @@ const TOKENS_FILE = path.join(DATA_DIR, 'tokens.json');
 const DEFAULT_CONFIG = {
   botName: 'Raphael Bot',
   menuImage: '',
-  prefix: '!'
+  prefix: '!',
+  menuCmdIcon: '✨',
+  menuDescIcon: '☞︎',
+  menuSeparator: '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈'
 };
 
 function ensureStore() {
@@ -206,6 +209,15 @@ export function updateSubbotConfig(code, partialConfig = {}) {
   }
   if (typeof partialConfig.prefix === 'string' && partialConfig.prefix.trim()) {
     next.prefix = partialConfig.prefix.trim().slice(0, 3);
+  }
+  if (typeof partialConfig.menuCmdIcon === 'string' && partialConfig.menuCmdIcon.trim()) {
+    next.menuCmdIcon = partialConfig.menuCmdIcon.trim().slice(0, 16);
+  }
+  if (typeof partialConfig.menuDescIcon === 'string' && partialConfig.menuDescIcon.trim()) {
+    next.menuDescIcon = partialConfig.menuDescIcon.trim().slice(0, 16);
+  }
+  if (typeof partialConfig.menuSeparator === 'string') {
+    next.menuSeparator = partialConfig.menuSeparator.trim().slice(0, 40);
   }
 
   token.config = next;
