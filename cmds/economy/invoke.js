@@ -1,4 +1,19 @@
 import db from '#db';
+
+function parseJsonObj(val) {
+  if (!val) return {};
+  if (typeof val === 'object') return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 export default {
   command: ['ritual', 'invoke', 'invocar'],
   category: 'economy',
@@ -9,42 +24,52 @@ export default {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
     }
     const botId = sock?.user?.id.split(':')[0] + '@s.whatsapp.net';
-    const botSettings = db.getSettings(botId);
-    const monedas = botSettings?.currency || 'Coins';
-    let user = db.getChatUser(msg.chat, msg.sender);
-    const staminaConsumed = Math.floor(Math.random() * (5 - 1 + 1)) + 1;
-    if (user.stamina < 10) {
-      return msg.reply(`ꕥ No tienes suficiente stamina para realizar un ritual.\n> Usa *${usedPrefix}heal* para curarte.`);
-    }    
-    const magicConsumed = Math.floor(Math.random() * (12 - 1 + 1)) + 1;
-    if (user.magic < 10) {
-      return msg.reply(`ꕥ No tienes suficiente magia para realizar un ritual.\n> Usa *${usedPrefix}pocion* para recuperarte.`);
-    }    
-    const saludConsumed = Math.floor(Math.random() * (15 - 1 + 1)) + 1;
-    if (user.health < 10) {
-      return msg.reply(`ꕥ No tienes suficiente salud para realizar el ritual.\nUsa *${usedPrefix}heal* para curarte.`);
-    }    
-    if (!user.inventory?.totem || user.inventory.totem <= 0) {
-      return msg.reply(`ꕥ Necesitas un Tótem de Invocación para realizar el ritual.\n> Compra en la tienda con: *${usedPrefix}buy totem*`);
-    }    
-    const remaining = user.lastinvoke - Date.now();
+    const botSettings = db.getSettings(botId) || {};
+    const monedas = botSettings.currency || 'coins';
+    const user = db.getChatUser(msg.chat, msg.sender);
+    user.inventory = parseJsonObj(user.inventory);
+
+    const remaining = (user.lastinvoke || 0) - Date.now();
     if (remaining > 0) {
       return msg.reply(`ꕥ Debes esperar *${msToTime(remaining)}* para invocar otro ritual.`);
-    }    
-    user.stamina -= staminaConsumed;
-    user.magic -= magicConsumed;
-    user.health -= saludConsumed;
-    user.inventory.totem -= 1;   
+    }
+
+    if ((user.stamina || 0) < 10) {
+      return msg.reply(`ꕥ No tienes suficiente stamina para realizar un ritual.\n> Usa *${usedPrefix}heal* para curarte.`);
+    }
+    if ((user.magic || 0) < 10) {
+      return msg.reply(`ꕥ No tienes suficiente magia para realizar un ritual.\n> Usa *${usedPrefix}pocion* para recuperarte.`);
+    }
+    if ((user.health || 0) < 10) {
+      return msg.reply(`ꕥ No tienes suficiente salud para realizar el ritual.\n> Usa *${usedPrefix}heal* para curarte.`);
+    }
+    if (!user.inventory?.totem || user.inventory.totem <= 0) {
+      return msg.reply(`ꕥ Necesitas un Tótem de Invocación para realizar el ritual.\n> Compra en la tienda con: *${usedPrefix}buy totem*`);
+    }
+
+    const staminaConsumed = Math.floor(Math.random() * 5) + 1;
+    const magicConsumed = Math.floor(Math.random() * 12) + 1;
+    const saludConsumed = Math.floor(Math.random() * 15) + 1;
+
+    user.stamina = Math.max(0, (user.stamina || 0) - staminaConsumed);
+    user.magic = Math.max(0, (user.magic || 0) - magicConsumed);
+    user.health = Math.max(0, (user.health || 0) - saludConsumed);
+    user.inventory.totem -= 1;
+    if (user.inventory.totem <= 0) delete user.inventory.totem;
+
     db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);
     db.setChatUser(msg.chat, msg.sender, 'magic', user.magic);
     db.setChatUser(msg.chat, msg.sender, 'health', user.health);
-    db.setChatUser(msg.chat, msg.sender, 'inventory', user.inventory);    
+    db.setChatUser(msg.chat, msg.sender, 'inventory', user.inventory);
+
     user.lastinvoke = Date.now() + 12 * 60 * 1000;
-    db.setChatUser(msg.chat, msg.sender, 'lastinvoke', user.lastinvoke);    
+    db.setChatUser(msg.chat, msg.sender, 'lastinvoke', user.lastinvoke);
+
     const roll = Math.random();
     let reward = 0;
     let narration = '';
-    let bonusMsg = '';    
+    let bonusMsg = '';
+
     if (roll < 0.05) {
       reward = Math.floor(Math.random() * (13000 - 11000 + 1)) + 11000;
       narration = pickRandom(legendaryInvocations);
@@ -57,9 +82,11 @@ export default {
         reward += bonus;
         bonusMsg = `\n「✿」 ¡Energía extra! Ganaste *${bonus.toLocaleString()}* ${monedas} adicionales`;
       }
-    }    
-    user.coins += reward;
-    db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);    
+    }
+
+    user.coins = (user.coins || 0) + reward;
+    db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
+
     let caption = `「✿」 ${narration}\nGanaste *${reward.toLocaleString()} ${monedas}*`;
     if (bonusMsg) caption += `\n${bonusMsg}`;
     await sock.reply(msg.chat, caption, msg);
