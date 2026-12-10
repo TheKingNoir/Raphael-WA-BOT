@@ -15,9 +15,10 @@ export default {
     const currency = bot.currency || 'coins';
     const user = db.getChatUser(msg.chat, msg.sender);
 
-    const apuesta = parseInt(String(args[0] || '').replace(/\D/g, ''), 10);
-    if (isNaN(apuesta) || apuesta <= 0) {
-      return msg.reply('❀ Por favor, ingresa la cantidad que deseas apostar.');
+    const raw = String(args[0] || '').replace(/[¥$,]/g, '').trim();
+    const apuesta = parseInt(raw, 10);
+    if (!/^\d+$/.test(raw) || isNaN(apuesta) || apuesta <= 0) {
+      return msg.reply('❀ Por favor, ingresa una cantidad válida que deseas apostar.');
     }
     if (user.lastslot && Date.now() - user.lastslot < 30000) {
       const restante = user.lastslot + 30000 - Date.now();
@@ -42,35 +43,28 @@ export default {
     const { key } = await sock.sendMessage(msg.chat, { text: '「✿」| *SLOTS* \n────────\n' }, { quoted: msg });
     for (let i = 0; i < 4; i++) {
       const { x, y, z } = getRandomEmojis();
-      const animationText = `「✿」| *SLOTS* \n────────\n${x[0]} : ${y[0]} : ${z[0]}\n${x[1]} : ${y[1]} : ${z[1]}\n${x[2]} : ${y[2]} : ${z[2]}\n────────`;
+      const animationText = `「✿」| *SLOTS*\n────────\n  ${x[0]} : ${y[0]} : ${z[0]}\n▸ ${x[1]} : ${y[1]} : ${z[1]} ◂\n  ${x[2]} : ${y[2]} : ${z[2]}\n────────`;
       await sock.sendMessage(msg.chat, { text: animationText, edit: key }, { quoted: msg });
       await delay(300);
     }
 
     const { x, y, z } = getRandomEmojis();
-    const tripleLine =
-      (x[0] === y[0] && y[0] === z[0]) ||
-      (x[1] === y[1] && y[1] === z[1]) ||
-      (x[2] === y[2] && y[2] === z[2]);
-    const doubleCenter = x[1] === y[1] || x[1] === z[1] || y[1] === z[1];
-
     let resultado;
     let newCoins = user.coins || 0;
-    if (tripleLine) {
-      const premio = apuesta * 2;
-      resultado = `❀ ¡Ganaste! *¥${premio.toLocaleString()} ${currency}*.`;
-      newCoins += premio;
-    } else if (doubleCenter) {
-      const consolacion = Math.max(10, Math.floor(apuesta * 0.25));
-      resultado = `❀ Casi lo logras. *Toma ¥${consolacion.toLocaleString()} ${currency}* por intentarlo.`;
-      newCoins += consolacion;
+
+    if (x[1] === y[1] && y[1] === z[1]) {
+      resultado = `❀ ¡Ganaste! *+¥${apuesta.toLocaleString()} ${currency}*.`;
+      newCoins += apuesta;
+    } else if (x[1] === y[1] || x[1] === z[1] || y[1] === z[1]) {
+      resultado = `❀ Casi lo logras. *Toma ¥10 ${currency}* por intentarlo.`;
+      newCoins += 10;
     } else {
       resultado = `❀ Perdiste *¥${apuesta.toLocaleString()} ${currency}*.`;
       newCoins = Math.max(0, newCoins - apuesta);
     }
 
     db.setChatUser(msg.chat, msg.sender, 'coins', newCoins);
-    const finalText = `「✿」| *SLOTS* \n────────\n${x[0]} : ${y[0]} : ${z[0]}\n${x[1]} : ${y[1]} : ${z[1]}\n${x[2]} : ${y[2]} : ${z[2]}\n────────\n${resultado}`;
+    const finalText = `「✿」| *SLOTS*\n────────\n  ${x[0]} : ${y[0]} : ${z[0]}\n▸ ${x[1]} : ${y[1]} : ${z[1]} ◂\n  ${x[2]} : ${y[2]} : ${z[2]}\n────────\n${resultado}`;
     await sock.sendMessage(msg.chat, { text: finalText, edit: key }, { quoted: msg });
   }
 };
