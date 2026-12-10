@@ -13,6 +13,26 @@ db.pragma('busy_timeout = 5000');
 db.pragma('temp_store = MEMORY');
 db.pragma('mmap_size = 134217728');
 
+const GLOBAL_CHAT_ID = '__global__';
+
+// Campos de chat_users que ahora son GLOBALES (Economía + Gacha)
+const GLOBAL_USER_FIELDS = new Set([
+  'coins', 'bank', 'health', 'stamina', 'magic',
+  'characters', 'inventory', 'weapons', 'tools',
+  'favorite', 'lastrobwaifu', 'robVictims', 'lastRoll', 'lastClaim',
+  'lastcrime', 'lastmine', 'lastinvoke', 'lastwork', 'lastslut',
+  'laststeal', 'lasthunt', 'lastfish', 'lastcoffer', 'lastdungeon',
+  'lastadventure', 'lastdaily', 'lastweekly', 'lastmonthly',
+  'lastttt', 'lastcoinflip', 'lastppt', 'lastahorcado', 'lastmath',
+  'lastApuesta', 'lastslot', 'lastroulette', 'lastriddle',
+  'lastmovie', 'lasttrivia', 'lastflag'
+]);
+
+// Campos de chats que ahora son GLOBALES (HaremShop, regalos, intercambios)
+const GLOBAL_CHAT_FIELDS = new Set([
+  'sales', 'regalosPendientes', 'intercambios', 'timeTrade'
+]);
+
 const stmts = {};
 function stmt(sql) {
   if (!stmts[sql]) stmts[sql] = db.prepare(sql);
@@ -124,6 +144,18 @@ function parseJSON(val, fallback) {
   if (val == null) return fallback;
   if (typeof val !== 'string') return val;
   try { return JSON.parse(val); } catch { return fallback; }
+}
+
+function parseChatUserRow(cu) {
+  if (!cu) return cu;
+  cu.characters = parseJSON(cu.characters, []);
+  cu.stats = parseJSON(cu.stats, {});
+  cu.warnings = parseJSON(cu.warnings, []);
+  cu.inventory = parseJSON(cu.inventory, {});
+  cu.weapons = parseJSON(cu.weapons, {});
+  cu.tools = parseJSON(cu.tools, {});
+  cu.robVictims = parseJSON(cu.robVictims, {});
+  return cu;
 }
 
 export const defUser = {
@@ -246,6 +278,167 @@ export const defSets = {
 export const defStickerPack = {
   packs: '[]'
 };
+
+function ensureChatRow(chatId) {
+  let row = stmt('SELECT * FROM chats WHERE id = ?').get(chatId);
+  if (!row) {
+    stmt(`INSERT OR IGNORE INTO chats (id, isBanned, primaryBot, welcome, goodbye, sWelcome, sGoodbye, nsfw, alerts, gacha, economy, adminonly, antilinks, antistatus, rolls, expulsar, warnLimit, sales, regalosPendientes, intercambios, timeTrade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      chatId, defChat.isBanned, defChat.primaryBot, defChat.welcome, defChat.goodbye, defChat.sWelcome, defChat.sGoodbye,
+      defChat.nsfw, defChat.alerts, defChat.gacha, defChat.economy, defChat.adminonly, defChat.antilinks, defChat.antistatus,
+      defChat.rolls, defChat.expulsar, defChat.warnLimit, defChat.sales, defChat.regalosPendientes, defChat.intercambios, defChat.timeTrade
+    );
+    row = stmt('SELECT * FROM chats WHERE id = ?').get(chatId);
+  }
+  return row;
+}
+
+function ensureChatUserRow(chatId, userId) {
+  let cu = stmt('SELECT * FROM chat_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
+  if (!cu) {
+    stmt(`INSERT OR IGNORE INTO chat_users (chat_id, user_id, coins, bank, isMute, lastCmd, usedTime, afk, afkReason, health, stamina, magic, characters, stats, warnings, lastcrime, lastmine, lastinvoke, lastwork, lastslut, laststeal, lasthunt, lastfish, lastcoffer, lastdungeon, lastadventure, lastdaily, lastweekly, lastmonthly, inventory, weapons, tools, lastttt, lastcoinflip, lastppt, lastahorcado, lastmath, lastApuesta, lastslot, lastroulette, lastriddle, lastmovie, lasttrivia, lastflag, favorite, lastrobwaifu, robVictims, lastRoll, lastClaim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      chatId, userId, defChatUser.coins, defChatUser.bank, defChatUser.isMute, defChatUser.lastCmd, defChatUser.usedTime,
+      defChatUser.afk, defChatUser.afkReason, defChatUser.health, defChatUser.stamina, defChatUser.magic, defChatUser.characters,
+      defChatUser.stats, defChatUser.warnings, defChatUser.lastcrime, defChatUser.lastmine, defChatUser.lastinvoke,
+      defChatUser.lastwork, defChatUser.lastslut, defChatUser.laststeal, defChatUser.lasthunt, defChatUser.lastfish,
+      defChatUser.lastcoffer, defChatUser.lastdungeon, defChatUser.lastadventure, defChatUser.lastdaily, defChatUser.lastweekly,
+      defChatUser.lastmonthly, defChatUser.inventory, defChatUser.weapons, defChatUser.tools, defChatUser.lastttt,
+      defChatUser.lastcoinflip, defChatUser.lastppt, defChatUser.lastahorcado, defChatUser.lastmath, defChatUser.lastApuesta,
+      defChatUser.lastslot, defChatUser.lastroulette, defChatUser.lastriddle, defChatUser.lastmovie, defChatUser.lasttrivia,
+      defChatUser.lastflag, defChatUser.favorite, defChatUser.lastrobwaifu, defChatUser.robVictims, defChatUser.lastRoll, defChatUser.lastClaim
+    );
+    cu = stmt('SELECT * FROM chat_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
+  }
+  return cu;
+}
+
+function mergeCountMaps(target, source) {
+  if (!source || typeof source !== 'object') return target;
+  for (const [k, v] of Object.entries(source)) {
+    const num = Number(v);
+    if (Number.isFinite(num)) {
+      target[k] = (Number(target[k]) || 0) + num;
+    } else if (target[k] === undefined) {
+      target[k] = v;
+    }
+  }
+  return target;
+}
+
+function migrateToGlobalEconomyAndGacha() {
+  db.exec(`CREATE TABLE IF NOT EXISTS db_meta (key TEXT PRIMARY KEY, value TEXT)`);
+  const done = stmt(`SELECT value FROM db_meta WHERE key = 'global_economy_gacha_v1'`).get();
+  if (done) return;
+
+  const runMigration = db.transaction(() => {
+    // 1. Migrar chat_users -> fila __global__ por usuario (sumando economía y uniendo personajes exclusivos)
+    const rows = stmt(`SELECT * FROM chat_users WHERE chat_id != ?`).all(GLOBAL_CHAT_ID);
+    const byUser = new Map();
+    const globalClaimedChars = new Set();
+
+    for (const r of rows) {
+      const uid = r.user_id;
+      if (!uid) continue;
+      let acc = byUser.get(uid);
+      if (!acc) {
+        acc = {
+          coins: 0,
+          bank: 0,
+          health: 100,
+          stamina: 100,
+          magic: 100,
+          characters: [],
+          inventory: {},
+          weapons: {},
+          tools: {},
+          favorite: '',
+          robVictims: {},
+          cooldowns: {}
+        };
+        byUser.set(uid, acc);
+      }
+
+      acc.coins += Number(r.coins) || 0;
+      acc.bank += Number(r.bank) || 0;
+      acc.health = Math.max(acc.health, Math.min(100, Number(r.health) || 100));
+      acc.stamina = Math.max(acc.stamina, Math.min(100, Number(r.stamina) || 100));
+      acc.magic = Math.max(acc.magic, Math.min(100, Number(r.magic) || 100));
+
+      mergeCountMaps(acc.inventory, parseJSON(r.inventory, {}));
+      mergeCountMaps(acc.weapons, parseJSON(r.weapons, {}));
+      mergeCountMaps(acc.tools, parseJSON(r.tools, {}));
+
+      const victims = parseJSON(r.robVictims, {});
+      if (victims && typeof victims === 'object') Object.assign(acc.robVictims, victims);
+
+      const chars = parseJSON(r.characters, []);
+      if (Array.isArray(chars)) {
+        for (const charId of chars) {
+          if (!charId) continue;
+          if (!globalClaimedChars.has(charId)) {
+            globalClaimedChars.add(charId);
+            acc.characters.push(charId);
+          }
+        }
+      }
+
+      if (!acc.favorite && r.favorite) acc.favorite = r.favorite;
+
+      for (const field of GLOBAL_USER_FIELDS) {
+        if (field.startsWith('last')) {
+          acc.cooldowns[field] = Math.max(acc.cooldowns[field] || 0, Number(r[field]) || 0);
+        }
+      }
+    }
+
+    for (const [uid, acc] of byUser.entries()) {
+      ensureChatUserRow(GLOBAL_CHAT_ID, uid);
+      if (acc.favorite && acc.characters.length && !acc.characters.includes(acc.favorite)) {
+        acc.favorite = '';
+      }
+      const fields = {
+        coins: acc.coins,
+        bank: acc.bank,
+        health: acc.health,
+        stamina: acc.stamina,
+        magic: acc.magic,
+        characters: JSON.stringify(acc.characters),
+        inventory: JSON.stringify(acc.inventory),
+        weapons: JSON.stringify(acc.weapons),
+        tools: JSON.stringify(acc.tools),
+        favorite: acc.favorite,
+        robVictims: JSON.stringify(acc.robVictims),
+        ...acc.cooldowns
+      };
+      const cols = Object.keys(fields);
+      const setClause = cols.map(c => `${c} = ?`).join(', ');
+      stmt(`UPDATE chat_users SET ${setClause} WHERE chat_id = ? AND user_id = ?`)
+        .run(...cols.map(c => fields[c]), GLOBAL_CHAT_ID, uid);
+    }
+
+    // 2. Migrar ventas de haremshop (sales) -> fila __global__ en chats
+    const chatRows = stmt(`SELECT id, sales FROM chats WHERE id != ?`).all(GLOBAL_CHAT_ID);
+    const mergedSales = {};
+    for (const c of chatRows) {
+      const salesObj = parseJSON(c.sales, {});
+      if (salesObj && typeof salesObj === 'object') {
+        for (const [charId, saleData] of Object.entries(salesObj)) {
+          if (!mergedSales[charId]) mergedSales[charId] = saleData;
+        }
+      }
+    }
+    ensureChatRow(GLOBAL_CHAT_ID);
+    stmt(`UPDATE chats SET sales = ? WHERE id = ?`).run(JSON.stringify(mergedSales), GLOBAL_CHAT_ID);
+
+    stmt(`INSERT OR REPLACE INTO db_meta (key, value) VALUES ('global_economy_gacha_v1', '1')`).run();
+  });
+
+  try {
+    runMigration();
+    console.log('[DB] Migración a Economía y Gacha Global completada correctamente.');
+  } catch (e) {
+    console.error('[DB] Error migrando a Economía y Gacha Global:', e);
+  }
+}
 
 export function initDB() {
   db.exec(`
@@ -376,6 +569,8 @@ export function initDB() {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_chat_users_user ON chat_users(user_id)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_chat_users_lastCmd ON chat_users(lastCmd)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_users_exp ON users(exp DESC)`);
+
+  migrateToGlobalEconomyAndGacha();
 }
 
 function getCacheKey(type, id) {
@@ -385,7 +580,7 @@ function getCacheKey(type, id) {
 export function getStatsSummary() {
   flushDirtyKind('user');
   const users = stmt('SELECT COUNT(*) AS count, COALESCE(SUM(usedcommands), 0) AS cmds FROM users').get();
-  const chats = stmt('SELECT COUNT(*) AS count FROM chats').get();
+  const chats = stmt('SELECT COUNT(*) AS count FROM chats WHERE id != ?').get(GLOBAL_CHAT_ID);
   return {
     usersCount: users?.count || 0,
     totalCommands: users?.cmds || 0,
@@ -453,124 +648,219 @@ export function setUser(id, field, val) {
   }
 }
 
+function getGlobalChatState() {
+  const gKey = getCacheKey('chat', GLOBAL_CHAT_ID);
+  const cached = memCache.get(gKey);
+  if (cached !== undefined) return cached;
+  const gChat = ensureChatRow(GLOBAL_CHAT_ID);
+  gChat.rolls = parseJSON(gChat.rolls, {});
+  gChat.sales = parseJSON(gChat.sales, {});
+  gChat.regalosPendientes = parseJSON(gChat.regalosPendientes, []);
+  gChat.intercambios = parseJSON(gChat.intercambios, []);
+  memCache.set(gKey, gChat, CHAT_CACHE_TTL);
+  return gChat;
+}
+
 export function getChat(id) {
-  if (!id) return stmt('SELECT * FROM chats').all();
+  if (!id) {
+    const gChat = getGlobalChatState();
+    return stmt('SELECT * FROM chats WHERE id != ?').all(GLOBAL_CHAT_ID).map(c => {
+      c.rolls = parseJSON(c.rolls, {});
+      c.sales = gChat.sales;
+      c.regalosPendientes = gChat.regalosPendientes;
+      c.intercambios = gChat.intercambios;
+      c.timeTrade = gChat.timeTrade;
+      return c;
+    });
+  }
+  if (id === GLOBAL_CHAT_ID) return getGlobalChatState();
+
   const key = getCacheKey('chat', id);
   const cached = memCache.get(key);
-  if (cached !== undefined) return cached;
-  let chat = stmt('SELECT * FROM chats WHERE id = ?').get(id);
-  if (!chat) {
-    stmt(`INSERT OR IGNORE INTO chats (id, isBanned, primaryBot, welcome, goodbye, sWelcome, sGoodbye, nsfw, alerts, gacha, economy, adminonly, antilinks, antistatus, rolls, expulsar, warnLimit, sales, regalosPendientes, intercambios, timeTrade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-      id, defChat.isBanned, defChat.primaryBot, defChat.welcome, defChat.goodbye, defChat.sWelcome, defChat.sGoodbye,
-      defChat.nsfw, defChat.alerts, defChat.gacha, defChat.economy, defChat.adminonly, defChat.antilinks, defChat.antistatus,
-      defChat.rolls, defChat.expulsar, defChat.warnLimit, defChat.sales, defChat.regalosPendientes, defChat.intercambios, defChat.timeTrade
-    );
-    chat = stmt('SELECT * FROM chats WHERE id = ?').get(id);
+  const gChat = getGlobalChatState();
+  if (cached !== undefined) {
+    for (const gf of GLOBAL_CHAT_FIELDS) cached[gf] = gChat[gf];
+    return cached;
   }
+
+  const chat = ensureChatRow(id);
   chat.rolls = parseJSON(chat.rolls, {});
-  chat.sales = parseJSON(chat.sales, {});
-  chat.regalosPendientes = parseJSON(chat.regalosPendientes, []);
-  chat.intercambios = parseJSON(chat.intercambios, []);
+  chat.sales = gChat.sales;
+  chat.regalosPendientes = gChat.regalosPendientes;
+  chat.intercambios = gChat.intercambios;
+  chat.timeTrade = gChat.timeTrade;
   memCache.set(key, chat, CHAT_CACHE_TTL);
   return chat;
 }
 
 export function setChat(id, field, val) {
-  const key = getCacheKey('chat', id);
-  const cached = memCache.get(key);
-  if (!cached) {
-    const chat = stmt('SELECT id FROM chats WHERE id = ?').get(id);
-    if (!chat) return;
+  const entries = (field !== null && typeof field === 'object')
+    ? Object.entries(field)
+    : [[field, val]];
+  if (!entries.length) return;
+
+  const globalPatch = {};
+  const localPatch = {};
+  for (const [f, v] of entries) {
+    if (GLOBAL_CHAT_FIELDS.has(f)) globalPatch[f] = v;
+    else localPatch[f] = v;
   }
-  if (cached) {
-    cached[field] = val === undefined ? null : val;
-    memCache.set(key, cached, CHAT_CACHE_TTL);
+
+  if (Object.keys(globalPatch).length > 0) {
+    const gChat = getGlobalChatState();
+    const toSave = {};
+    for (const [f, v] of Object.entries(globalPatch)) {
+      gChat[f] = v === undefined ? null : v;
+      toSave[f] = toStore(v);
+    }
+    memCache.set(getCacheKey('chat', GLOBAL_CHAT_ID), gChat, CHAT_CACHE_TTL);
+    markDirty('chat', [GLOBAL_CHAT_ID], toSave);
+
+    // Sincronizar con todos los chats cacheados en memoria
+    for (const [k, entry] of memCache.map.entries()) {
+      if (k.startsWith('chat:') && entry?.data) {
+        for (const [f, v] of Object.entries(globalPatch)) {
+          entry.data[f] = v === undefined ? null : v;
+        }
+      }
+    }
   }
-  markDirty('chat', [id], { [field]: toStore(val) });
+
+  if (Object.keys(localPatch).length > 0 && id && id !== GLOBAL_CHAT_ID) {
+    const key = getCacheKey('chat', id);
+    const cached = memCache.get(key);
+    if (!cached) ensureChatRow(id);
+    const toSave = {};
+    for (const [f, v] of Object.entries(localPatch)) {
+      if (cached) cached[f] = v === undefined ? null : v;
+      toSave[f] = toStore(v);
+    }
+    if (cached) memCache.set(key, cached, CHAT_CACHE_TTL);
+    markDirty('chat', [id], toSave);
+  }
+}
+
+function getGlobalUserRow(userId) {
+  const gKey = getCacheKey('chatuser', `${GLOBAL_CHAT_ID}:${userId}`);
+  const cached = memCache.get(gKey);
+  if (cached !== undefined) return cached;
+  const gRow = parseChatUserRow(ensureChatUserRow(GLOBAL_CHAT_ID, userId));
+  memCache.set(gKey, gRow, CHATUSER_CACHE_TTL);
+  return gRow;
 }
 
 export function getChatUser(chatId, userId, opt = {}) {
+  // 1. Sin chatId: devuelve todos los usuarios globales (sin duplicados por grupo)
   if (!chatId) {
-    const users = stmt('SELECT * FROM chat_users').all();
-    return users.map(u => {
-      u.characters = parseJSON(u.characters, []);
-      u.stats = parseJSON(u.stats, {});
-      return u;
-    });
+    flushDirtyKind('chatuser');
+    const rows = stmt('SELECT * FROM chat_users WHERE chat_id = ?').all(GLOBAL_CHAT_ID);
+    return rows.map(parseChatUserRow);
   }
+
+  // 2. Con chatId pero sin userId: devuelve lista global (economía/gacha) fusionada con actividad local del grupo
   if (chatId && !userId) {
+    flushDirtyKind('chatuser');
+    const globalRows = stmt('SELECT * FROM chat_users WHERE chat_id = ?').all(GLOBAL_CHAT_ID);
+    const localRows = chatId === GLOBAL_CHAT_ID
+      ? []
+      : stmt('SELECT * FROM chat_users WHERE chat_id = ?').all(chatId);
+
+    const localMap = new Map();
+    for (const lr of localRows) localMap.set(lr.user_id, parseChatUserRow(lr));
+
+    const merged = [];
+    const seen = new Set();
+
+    for (const grRaw of globalRows) {
+      const gr = parseChatUserRow(grRaw);
+      const lr = localMap.get(gr.user_id);
+      const item = lr ? { ...lr } : { ...gr, chat_id: chatId, stats: {}, warnings: [], isMute: 0, lastCmd: 0, usedTime: null, afk: -1, afkReason: '' };
+      for (const gf of GLOBAL_USER_FIELDS) item[gf] = gr[gf];
+      merged.push(item);
+      seen.add(gr.user_id);
+    }
+
+    for (const [uid, lr] of localMap.entries()) {
+      if (!seen.has(uid)) merged.push(lr);
+    }
+
     const { orderBy, limit = null, desc = true } = opt;
-    let query = 'SELECT * FROM chat_users WHERE chat_id = ?';
-    let params = [chatId];
     if (orderBy) {
       const allowedCols = ['coins', 'bank', 'lastCmd', 'usedTime', 'afk', 'health', 'stamina', 'magic'];
       if (!allowedCols.includes(orderBy)) throw new Error('Columna no permitida');
-      query += ` ORDER BY ${orderBy} ${desc ? 'DESC' : 'ASC'}`;
+      merged.sort((a, b) => {
+        const av = Number(a[orderBy]) || 0;
+        const bv = Number(b[orderBy]) || 0;
+        return desc ? bv - av : av - bv;
+      });
     }
-    if (limit) { query += ' LIMIT ?'; params.push(limit); }
-    return stmt(query).all(...params).map(u => {
-      u.characters = parseJSON(u.characters, []);
-      u.stats = parseJSON(u.stats, {});
-      u.warnings = parseJSON(u.warnings, []);
-      u.inventory = parseJSON(u.inventory, {});
-      u.weapons = parseJSON(u.weapons, {});
-      u.tools = parseJSON(u.tools, {});
-      u.robVictims = parseJSON(u.robVictims, {});
-      return u;
-    });
+    return limit ? merged.slice(0, limit) : merged;
   }
+
+  // 3. Usuario específico (chatId + userId): fusiona estado global (economía/gacha) + estado local del grupo
+  if (chatId === GLOBAL_CHAT_ID) return getGlobalUserRow(userId);
+
+  const gRow = getGlobalUserRow(userId);
   const key = getCacheKey('chatuser', `${chatId}:${userId}`);
   const cached = memCache.get(key);
-  if (cached !== undefined) return cached;
-  let cu = stmt('SELECT * FROM chat_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
-  if (!cu) {
-    stmt(`INSERT OR IGNORE INTO chat_users (chat_id, user_id, coins, bank, isMute, lastCmd, usedTime, afk, afkReason, health, stamina, magic, characters, stats, warnings, lastcrime, lastmine, lastinvoke, lastwork, lastslut, laststeal, lasthunt, lastfish, lastcoffer, lastdungeon, lastadventure, lastdaily, lastweekly, lastmonthly, inventory, weapons, tools, lastttt, lastcoinflip, lastppt, lastahorcado, lastmath, lastApuesta, lastslot, lastroulette, lastriddle, lastmovie, lasttrivia, lastflag, favorite, lastrobwaifu, robVictims, lastRoll, lastClaim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-      chatId, userId, defChatUser.coins, defChatUser.bank, defChatUser.isMute, defChatUser.lastCmd, defChatUser.usedTime,
-      defChatUser.afk, defChatUser.afkReason, defChatUser.health, defChatUser.stamina, defChatUser.magic, defChatUser.characters,
-      defChatUser.stats, defChatUser.warnings, defChatUser.lastcrime, defChatUser.lastmine, defChatUser.lastinvoke,
-      defChatUser.lastwork, defChatUser.lastslut, defChatUser.laststeal, defChatUser.lasthunt, defChatUser.lastfish,
-      defChatUser.lastcoffer, defChatUser.lastdungeon, defChatUser.lastadventure, defChatUser.lastdaily, defChatUser.lastweekly,
-      defChatUser.lastmonthly, defChatUser.inventory, defChatUser.weapons, defChatUser.tools, defChatUser.lastttt,
-      defChatUser.lastcoinflip, defChatUser.lastppt, defChatUser.lastahorcado, defChatUser.lastmath, defChatUser.lastApuesta,
-      defChatUser.lastslot, defChatUser.lastroulette, defChatUser.lastriddle, defChatUser.lastmovie, defChatUser.lasttrivia,
-      defChatUser.lastflag, defChatUser.favorite, defChatUser.lastrobwaifu, defChatUser.robVictims, defChatUser.lastRoll, defChatUser.lastClaim
-    );
-    cu = stmt('SELECT * FROM chat_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
+  if (cached !== undefined) {
+    for (const gf of GLOBAL_USER_FIELDS) cached[gf] = gRow[gf];
+    return cached;
   }
-  if (cu) {
-    cu.characters = parseJSON(cu.characters, []);
-    cu.stats = parseJSON(cu.stats, {});
-    cu.warnings = parseJSON(cu.warnings, []);
-    cu.inventory = parseJSON(cu.inventory, {});
-    cu.weapons = parseJSON(cu.weapons, {});
-    cu.tools = parseJSON(cu.tools, {});
-    cu.robVictims = parseJSON(cu.robVictims, {});
-    memCache.set(key, cu, CHATUSER_CACHE_TTL);
-  }
-  return cu;
+
+  const localRow = parseChatUserRow(ensureChatUserRow(chatId, userId));
+  for (const gf of GLOBAL_USER_FIELDS) localRow[gf] = gRow[gf];
+  memCache.set(key, localRow, CHATUSER_CACHE_TTL);
+  return localRow;
 }
 
 export function setChatUser(chatId, userId, field, val) {
-  const key = getCacheKey('chatuser', `${chatId}:${userId}`);
-  if (field !== null && typeof field === 'object') {
-    const entries = Object.entries(field);
-    if (!entries.length) return;
-    const cached = memCache.get(key);
-    if (cached) {
-      for (const [f, v] of entries) cached[f] = v === undefined ? null : v;
-      memCache.set(key, cached, CHATUSER_CACHE_TTL);
+  if (!userId) return;
+  const entries = (field !== null && typeof field === 'object')
+    ? Object.entries(field)
+    : [[field, val]];
+  if (!entries.length) return;
+
+  const globalPatch = {};
+  const localPatch = {};
+  for (const [f, v] of entries) {
+    if (GLOBAL_USER_FIELDS.has(f)) globalPatch[f] = v;
+    else localPatch[f] = v;
+  }
+
+  if (Object.keys(globalPatch).length > 0) {
+    const gRow = getGlobalUserRow(userId);
+    const toSave = {};
+    for (const [f, v] of Object.entries(globalPatch)) {
+      gRow[f] = v === undefined ? null : v;
+      toSave[f] = toStore(v);
     }
-    const fields = {};
-    for (const [f, v] of entries) fields[f] = toStore(v);
-    markDirty('chatuser', [chatId, userId], fields);
-    return;
+    memCache.set(getCacheKey('chatuser', `${GLOBAL_CHAT_ID}:${userId}`), gRow, CHATUSER_CACHE_TTL);
+    markDirty('chatuser', [GLOBAL_CHAT_ID, userId], toSave);
+
+    // Sincronizar instantáneamente con cualquier grupo donde este usuario esté en caché
+    const suffix = `:${userId}`;
+    for (const [k, entry] of memCache.map.entries()) {
+      if (k.startsWith('chatuser:') && k.endsWith(suffix) && entry?.data) {
+        for (const [f, v] of Object.entries(globalPatch)) {
+          entry.data[f] = v === undefined ? null : v;
+        }
+      }
+    }
   }
-  const cached = memCache.get(key);
-  if (cached) {
-    cached[field] = val === undefined ? null : val;
-    memCache.set(key, cached, CHATUSER_CACHE_TTL);
+
+  if (Object.keys(localPatch).length > 0 && chatId && chatId !== GLOBAL_CHAT_ID) {
+    const key = getCacheKey('chatuser', `${chatId}:${userId}`);
+    const cached = memCache.get(key);
+    if (!cached) ensureChatUserRow(chatId, userId);
+    const toSave = {};
+    for (const [f, v] of Object.entries(localPatch)) {
+      if (cached) cached[f] = v === undefined ? null : v;
+      toSave[f] = toStore(v);
+    }
+    if (cached) memCache.set(key, cached, CHATUSER_CACHE_TTL);
+    markDirty('chatuser', [chatId, userId], toSave);
   }
-  markDirty('chatuser', [chatId, userId], { [field]: toStore(val) });
 }
 
 export function getSettings(id) {
@@ -839,16 +1129,16 @@ export function clearDB() {
       const cutoff = Date.now() - INACTIVE_MS;
       stmt(`
         DELETE FROM chat_users
-        WHERE (lastCmd > 0 AND lastCmd < ?)
-           OR (
-             lastCmd = 0
-             AND isMute = 0
-             AND coins = 0
-             AND bank = 0
-             AND (warnings IS NULL OR warnings = '[]')
-             AND (characters IS NULL OR characters = '[]')
-           )
-      `).run(cutoff);
+        WHERE chat_id != ?
+          AND (
+            (lastCmd > 0 AND lastCmd < ?)
+            OR (
+              lastCmd = 0
+              AND isMute = 0
+              AND (warnings IS NULL OR warnings = '[]')
+            )
+          )
+      `).run(GLOBAL_CHAT_ID, cutoff);
       stmt('DELETE FROM users WHERE exp = 0 AND id NOT IN (SELECT user_id FROM chat_users)').run();
       memCache.deletePrefix('chatuser:');
       memCache.deletePrefix('user:');
