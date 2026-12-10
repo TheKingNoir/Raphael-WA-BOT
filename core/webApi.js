@@ -16,6 +16,7 @@ import {
   getActiveSubbots
 } from './subbots.js';
 
+const DEFAULT_SEPARATOR = '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄';
 const PORT = Number(process.env.WEB_API_PORT || 3005);
 const ALLOWED_ORIGIN = process.env.WEB_API_ORIGIN || '*';
 const UPLOADS_DIR = path.resolve('./uploads');
@@ -346,7 +347,7 @@ async function handleRequest(req, res) {
           menuImage: dbCfg.banner || tokenCfg.menuImage || '',
           menuCmdIcon: tokenCfg.menuCmdIcon || '✨',
           menuDescIcon: tokenCfg.menuDescIcon || '☞︎',
-          menuSeparator: tokenCfg.menuSeparator !== undefined ? tokenCfg.menuSeparator : '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈'
+          menuSeparator: tokenCfg.menuSeparator !== undefined ? tokenCfg.menuSeparator : DEFAULT_SEPARATOR
         }
       });
     }
