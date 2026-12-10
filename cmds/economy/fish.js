@@ -1,48 +1,69 @@
 import db from '#db';
+
+function parseJsonObj(val) {
+  if (!val) return {};
+  if (typeof val === 'object') return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 export default {
   command: ['pescar', 'fish'],
   category: 'economy',
   description: 'Ganar coins pescando.',
-  run: async ({ msg, sock, usedPrefix, text }) => {
+  run: async ({ msg, sock, usedPrefix }) => {
     const chat = db.getChat(msg.chat);
     if (chat.adminonly || !chat.economy) {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
-    }    
+    }
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const settings = db.getSettings(botId);
-    const currency = settings.currency;
-    let user = db.getChatUser(msg.chat, msg.sender);
-    const staminaConsumed = Math.floor(Math.random() * (5 - 1 + 1)) + 1;
-    if (user.stamina < staminaConsumed) {
+    const settings = db.getSettings(botId) || {};
+    const currency = settings.currency || 'coins';
+    const user = db.getChatUser(msg.chat, msg.sender);
+    user.tools = parseJsonObj(user.tools);
+
+    const remainingTime = (user.lastfish || 0) - Date.now();
+    if (remainingTime > 0) {
+      return msg.reply(`ꕥ Debes esperar *${msToTime(remainingTime)}* antes de volver a pescar.`);
+    }
+
+    const staminaConsumed = Math.floor(Math.random() * 5) + 1;
+    if ((user.stamina || 0) < staminaConsumed) {
       return msg.reply(`ꕥ No tienes suficiente energía para salir de pescar.\n> Usa *${usedPrefix}heal* para curarte.`);
-    }    
+    }
     if (!user.tools?.caña) {
       return msg.reply(`ꕥ Necesitas una Caña de pescar para pescar.\n> Compra una en la tienda con: *${usedPrefix}buy caña*`);
-    }    
-    if (user.tools.caña.durability <= 10) {
+    }
+    if ((user.tools.caña.durability || 0) <= 10) {
       delete user.tools.caña;
       db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);
       return msg.reply(`ꕥ Tu Caña de pescar se ha roto por el uso y ha sido eliminada de tu inventario.\n> Compra una nueva con: *${usedPrefix}buy caña*`);
-    }    
-    const remainingTime = user.lastfish - Date.now();
-    if (remainingTime > 0) {
-      return msg.reply(`ꕥ Debes esperar *${msToTime(remainingTime)}* antes de volver a pescar.`);
-    }    
-    user.stamina -= staminaConsumed;
-    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);    
+    }
+
+    user.stamina = Math.max(0, (user.stamina || 0) - staminaConsumed);
+    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);
+
     const rand = Math.random();
-    const durabilityConsumed = Math.floor(Math.random() * (15 - 1 + 1)) + 1;
+    const durabilityConsumed = Math.floor(Math.random() * 15) + 1;
     let cantidad;
-    let message;    
+    let message;
+
     if (rand < 0.4) {
       user.tools.caña.durability -= durabilityConsumed;
-      if (user.tools.caña.durability <= 10) {
-        delete user.tools.caña;
-      }
-      db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);      
+      if (user.tools.caña.durability <= 10) delete user.tools.caña;
+      db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);
+
       cantidad = Math.floor(Math.random() * (8000 - 6000 + 1)) + 6000;
-      user.coins += cantidad;
-      db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);      
+      user.coins = (user.coins || 0) + cantidad;
+      db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
+
       const successMessages = [
         `¡Has pescado un Salmón con tu Caña! Ganaste *¥${cantidad.toLocaleString()} ${currency}*!`,
         `¡Has pescado una Trucha con tu Caña! Ganaste *¥${cantidad.toLocaleString()} ${currency}*!`,
@@ -58,30 +79,26 @@ export default {
       message = pickRandom(successMessages);
     } else if (rand < 0.7) {
       user.tools.caña.durability -= durabilityConsumed;
-      if (user.tools.caña.durability <= 10) {
-        delete user.tools.caña;
-      }
-      db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);      
+      if (user.tools.caña.durability <= 10) delete user.tools.caña;
+      db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);
+
       cantidad = Math.floor(Math.random() * (6500 - 5000 + 1)) + 5000;
       const total = (user.coins || 0) + (user.bank || 0);
       if (total >= cantidad) {
-        if (user.coins >= cantidad) {
+        if ((user.coins || 0) >= cantidad) {
           user.coins -= cantidad;
           db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
         } else {
-          const restante = cantidad - user.coins;
-          user.coins = 0;
-          user.bank -= restante;
+          const restante = cantidad - (user.coins || 0);
           db.setChatUser(msg.chat, msg.sender, 'coins', 0);
-          db.setChatUser(msg.chat, msg.sender, 'bank', user.bank);
+          db.setChatUser(msg.chat, msg.sender, 'bank', Math.max(0, (user.bank || 0) - restante));
         }
       } else {
         cantidad = total;
-        user.coins = 0;
-        user.bank = 0;
         db.setChatUser(msg.chat, msg.sender, 'coins', 0);
         db.setChatUser(msg.chat, msg.sender, 'bank', 0);
-      }      
+      }
+
       const failMessages = [
         `El anzuelo de tu Caña se enredó y perdiste parte de tu equipo, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`,
         `Una corriente fuerte arrastró tu Caña, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -94,14 +111,15 @@ export default {
       message = pickRandom(failMessages);
     } else {
       const neutralMessages = [
-        `Pasaste la tarde pescando con tu Caña y observando cómo los peces nadaban cerca.`,
-        `El agua estuvo tranquila y los peces se acercaban sin morder el anzuelo de tu Caña.`,
-        `Tu jornada de pesca fue serena con tu Caña, los peces nadaban alrededor sin ser atrapados.`,
-        `Los peces se mostraron esquivos a tu Caña, pero la experiencia de pesca fue agradable.`,
-        `El río estuvo lleno de peces curiosos que se acercaban sin ser capturados por tu Caña.`
+        'Pasaste la tarde pescando con tu Caña y observando cómo los peces nadaban cerca.',
+        'El agua estuvo tranquila y los peces se acercaban sin morder el anzuelo de tu Caña.',
+        'Tu jornada de pesca fue serena con tu Caña, los peces nadaban alrededor sin ser atrapados.',
+        'Los peces se mostraron esquivos a tu Caña, pero la experiencia de pesca fue agradable.',
+        'El río estuvo lleno de peces curiosos que se acercaban sin ser capturados por tu Caña.'
       ];
       message = pickRandom(neutralMessages);
-    }    
+    }
+
     db.setChatUser(msg.chat, msg.sender, 'lastfish', Date.now() + 8 * 60 * 1000);
     await sock.sendMessage(msg.chat, { text: `「✿」 ${message}` }, { quoted: msg });
   }
