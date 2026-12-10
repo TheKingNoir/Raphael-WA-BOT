@@ -31,16 +31,19 @@ function normalize(text = '') {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '').replace(/s$/, '');
 }
 
-function buildCategorySection(cat, cmds, prefix) {
+function buildCategorySection(cat, cmds, prefix, style = {}) {
   const header = cmds.name;
   const desc = cmds.desc;
+  const cmdIcon = style.cmdIcon || '✨';
+  const descIcon = style.descIcon || '☞︎';
+  const separator = style.separator !== undefined ? style.separator : '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈';
   let section = `╔═══ • ${header}• ═══ •☘︎• ══╗\n`;
   section += `> ✐ ${desc}\n`;
   for (const cmd of cmds.cmds) {
     const aliases = cmd.alias.map(a => `${prefix}${a}`).join(' › ');
-    section += `✨ *${aliases}*${cmd.uso ? ` + ${cmd.uso}` : ''}\n`;
-    section += `☞︎ _${cmd.desc}_\n`;
-    section += `┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─\n`;
+    section += `${cmdIcon} *${aliases}*${cmd.uso ? ` + ${cmd.uso}` : ''}\n`;
+    section += `${descIcon} _${cmd.desc}_\n`;
+    if (separator) section += `${separator}\n`;
   }
   section += `╚══ •☘︎• ══════ •☘︎• ══╝`;
   return section;
@@ -87,9 +90,16 @@ export default {
 
       const category = cat ? ` para \`${cat}\`` : '. *(˶ᵔ ᵕ ᵔ˶)*';
       const displayPrefix = usedPrefix || (Array.isArray(prefix) ? (prefix[0] || '!') : (typeof prefix === 'string' ? prefix : '!'));
+      const menuStyle = {
+        cmdIcon: subCfg?.menuCmdIcon || ownSettings.menuCmdIcon || '✨',
+        descIcon: subCfg?.menuDescIcon || ownSettings.menuDescIcon || '☞︎',
+        separator: subCfg?.menuSeparator !== undefined
+          ? subCfg.menuSeparator
+          : (ownSettings.menuSeparator !== undefined ? ownSettings.menuSeparator : '┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈')
+      };
       const content = cat
-        ? buildCategorySection(cat, commands[cat], displayPrefix)
-        : Object.entries(commands).map(([key, cmds]) => buildCategorySection(key, cmds, displayPrefix)).join('\n\n');
+        ? buildCategorySection(cat, commands[cat], displayPrefix, menuStyle)
+        : Object.entries(commands).map(([key, cmds]) => buildCategorySection(key, cmds, displayPrefix, menuStyle)).join('\n\n');
 
       let menu = bodyMenu + '\n\n' + content;
       const ownerDisplay = owner
@@ -97,18 +107,12 @@ export default {
         : 'Oculto por privacidad';
 
       const replacements = {
-        $owner: ownerDisplay,
-        $device: device,
-        $tiempo: tiempo,
-        $tempo: tempo,
-        $users: usersCount.toLocaleString(),
-        $link: link,
-        $cat: category,
-        $sender: sender,
-        $botname: botname,
-        $namebot: namebot,
-        $prefix: displayPrefix,
-        $uptime: time,
+        $owner: ownerDisplay,$device: device,
+        $tiempo: tiempo,$tempo: tempo,
+        $users: usersCount.toLocaleString(),$link: link,
+        $cat: category,$sender: sender,
+        $botname: botname,$namebot: namebot,
+        $prefix: displayPrefix,$uptime: time,
       };
       for (const [key, value] of Object.entries(replacements)) {
         menu = menu.replace(new RegExp(`\\${key}`, 'g'), () => String(value ?? ''));
