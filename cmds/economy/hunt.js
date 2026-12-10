@@ -1,48 +1,69 @@
 import db from '#db';
+
+function parseJsonObj(val) {
+  if (!val) return {};
+  if (typeof val === 'object') return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 export default {
   command: ['cazar', 'hunt'],
   category: 'economy',
   description: 'Cazar animales para ganar coins.',
-  run: async ({ msg, sock, usedPrefix, text }) => {
+  run: async ({ msg, sock, usedPrefix }) => {
     const chat = db.getChat(msg.chat);
     if (chat.adminonly || !chat.economy) {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
     }
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const settings = db.getSettings(botId);
-    const currency = settings.currency;
-    let user = db.getChatUser(msg.chat, msg.sender);
-    const staminaConsumed = Math.floor(Math.random() * (5 - 1 + 1)) + 1;
-    if (user.stamina < staminaConsumed) {
-      return msg.reply(`ꕥ No tienes suficiente stamina para cazar.\n> Usa *${usedPrefix}heal* para curarte.`);
-    }    
-    if (!user.weapons?.arco) {
-      return msg.reply(`ꕥ Necesitas un Arco para cazar.\n> Compra uno en la tienda con: *${usedPrefix}buy arco*`);
-    }    
-    if (user.weapons.arco.durability <= 10) {
-      delete user.weapons.arco;
-      db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
-      return msg.reply(`ꕥ Tu Arco se ha roto por el uso y ha sido eliminado de tu inventario.\n>Compra uno nuevo con: *${usedPrefix}buy arco*`);
-    }    
-    if (Date.now() < user.lasthunt) {
+    const settings = db.getSettings(botId) || {};
+    const currency = settings.currency || 'coins';
+    const user = db.getChatUser(msg.chat, msg.sender);
+    user.weapons = parseJsonObj(user.weapons);
+
+    if (user.lasthunt && Date.now() < user.lasthunt) {
       const restante = user.lasthunt - Date.now();
       return msg.reply(`ꕥ Debes esperar *${msToTime(restante)}* antes de volver a cazar.`);
-    }    
-    user.stamina -= staminaConsumed;
-    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);    
+    }
+
+    const staminaConsumed = Math.floor(Math.random() * 5) + 1;
+    if ((user.stamina || 0) < staminaConsumed) {
+      return msg.reply(`ꕥ No tienes suficiente stamina para cazar.\n> Usa *${usedPrefix}heal* para curarte.`);
+    }
+    if (!user.weapons?.arco) {
+      return msg.reply(`ꕥ Necesitas un Arco para cazar.\n> Compra uno en la tienda con: *${usedPrefix}buy arco*`);
+    }
+    if ((user.weapons.arco.durability || 0) <= 10) {
+      delete user.weapons.arco;
+      db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
+      return msg.reply(`ꕥ Tu Arco se ha roto por el uso y ha sido eliminado de tu inventario.\n> Compra uno nuevo con: *${usedPrefix}buy arco*`);
+    }
+
+    user.stamina = Math.max(0, (user.stamina || 0) - staminaConsumed);
+    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);
+
     const rand = Math.random();
-    const durabilityConsumed = Math.floor(Math.random() * (15 - 1 + 1)) + 1;
+    const durabilityConsumed = Math.floor(Math.random() * 15) + 1;
     let cantidad = 0;
-    let message;    
+    let message;
+
     if (rand < 0.4) {
       user.weapons.arco.durability -= durabilityConsumed;
-      if (user.weapons.arco.durability <= 10) {
-        delete user.weapons.arco;
-      }
-      db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);      
+      if (user.weapons.arco.durability <= 10) delete user.weapons.arco;
+      db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
+
       cantidad = Math.floor(Math.random() * (13000 - 10000 + 1)) + 10000;
-      user.coins += cantidad;
-      db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);      
+      user.coins = (user.coins || 0) + cantidad;
+      db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
+
       const successMessages = [
         `¡Con gran valentía, lograste cazar un Oso con tu Arco! Ganaste *¥${cantidad.toLocaleString()} ${currency}*.`,
         `¡Has cazado un Tigre feroz con tu Arco! Tras una persecución electrizante, ganaste *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -58,30 +79,26 @@ export default {
       message = pickRandom(successMessages);
     } else if (rand < 0.7) {
       user.weapons.arco.durability -= durabilityConsumed;
-      if (user.weapons.arco.durability <= 10) {
-        delete user.weapons.arco;
-      }
-      db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);      
+      if (user.weapons.arco.durability <= 10) delete user.weapons.arco;
+      db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
+
       cantidad = Math.floor(Math.random() * (8000 - 6000 + 1)) + 6000;
       const total = (user.coins || 0) + (user.bank || 0);
       if (total >= cantidad) {
-        if (user.coins >= cantidad) {
+        if ((user.coins || 0) >= cantidad) {
           user.coins -= cantidad;
           db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
         } else {
-          const restante = cantidad - user.coins;
-          user.coins = 0;
-          user.bank -= restante;
+          const restante = cantidad - (user.coins || 0);
           db.setChatUser(msg.chat, msg.sender, 'coins', 0);
-          db.setChatUser(msg.chat, msg.sender, 'bank', user.bank);
+          db.setChatUser(msg.chat, msg.sender, 'bank', Math.max(0, (user.bank || 0) - restante));
         }
       } else {
         cantidad = total;
-        user.coins = 0;
-        user.bank = 0;
         db.setChatUser(msg.chat, msg.sender, 'coins', 0);
         db.setChatUser(msg.chat, msg.sender, 'bank', 0);
-      }      
+      }
+
       const failMessages = [
         `Tu presa se escapó y no lograste cazar nada con tu Arco, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`,
         `Tropezaste mientras apuntabas con tu Arco y la presa huyó, perdiste *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -94,14 +111,15 @@ export default {
       message = pickRandom(failMessages);
     } else {
       const neutralMessages = [
-        `Pasaste la tarde cazando con tu Arco y observando cómo los animales se movían en silencio.`,
-        `El bosque estuvo tranquilo y los animales se mostraron esquivos a tu Arco.`,
-        `Tu jornada de caza fue serena con tu Arco, los animales se acercaban sin ser atrapados.`,
-        `Los animales se mostraron cautelosos ante tu Arco, pero la experiencia de caza fue agradable.`,
-        `Exploraste nuevas rutas de caza con tu Arco y descubriste huellas frescas.`
+        'Pasaste la tarde cazando con tu Arco y observando cómo los animales se movían en silencio.',
+        'El bosque estuvo tranquilo y los animales se mostraron esquivos a tu Arco.',
+        'Tu jornada de caza fue serena con tu Arco, los animales se acercaban sin ser atrapados.',
+        'Los animales se mostraron cautelosos ante tu Arco, pero la experiencia de caza fue agradable.',
+        'Exploraste nuevas rutas de caza con tu Arco y descubriste huellas frescas.'
       ];
       message = pickRandom(neutralMessages);
     }
+
     db.setChatUser(msg.chat, msg.sender, 'lasthunt', Date.now() + 15 * 60 * 1000);
     await sock.sendMessage(msg.chat, { text: `「✿」 ${message}` }, { quoted: msg });
   }
