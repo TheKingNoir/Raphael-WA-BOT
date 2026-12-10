@@ -1,3 +1,6 @@
+import dns from "dns";
+dns.setDefaultResultOrder("ipv4first");
+
 import "./settings.js";
 import main from '#main';
 import events from '#events';
@@ -189,10 +192,10 @@ export async function startBot(forceVersionRefresh = false) {
       fireInitQueries: false,
       generateHighQualityLinkPreview: false,
       shouldIgnoreJid: (jid) => isJidBroadcast(jid) || isJidStatusBroadcast(jid) || isJidNewsletter(jid),
-      keepAliveIntervalMs: 15000,
-      connectTimeoutMs: 20000,
-      defaultQueryTimeoutMs: 20000,
-      retryRequestDelayMs: 1500,
+      keepAliveIntervalMs: 30000,
+      connectTimeoutMs: 60000,
+      defaultQueryTimeoutMs: undefined,
+      retryRequestDelayMs: 2500,
       transactionOpts: { maxCommitRetries: 10, delayBetweenTriesMs: 3000 },
       emitOwnEvents: false,
       msgRetryCounterCache,
@@ -260,7 +263,7 @@ export async function startBot(forceVersionRefresh = false) {
       }
 
       if (connection === "open") {
-        bootTime = hasConnectedOnce ? (Date.now() - 8000) : Date.now();
+        bootTime = hasConnectedOnce ? (Date.now() - 45000) : Date.now();
         hasConnectedOnce = true;
         reconexion = 0;
         isRestarting = false;
