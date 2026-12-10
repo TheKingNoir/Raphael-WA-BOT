@@ -29,8 +29,9 @@ export default {
       return sock.reply(msg.chat, `❀ Ingresa la cantidad de *${currency}* que deseas apostar contra *${botname}*\n> Ejemplo: *${usedPrefix + command} 100*`, msg);
     }
 
-    const rawArg = args[0].replace(/[^\w]/g, '').toLowerCase();
-    let count = rawArg === 'all' ? (user.coins || 0) : parseInt(rawArg, 10);
+    const rawArg = args[0].replace(/[¥$,]/g, '').trim().toLowerCase();
+    const isAll = rawArg === 'all';
+    const count = isAll ? (user.coins || 0) : (/^\d+$/.test(rawArg) ? parseInt(rawArg, 10) : NaN);
     if (isNaN(count) || count < 100) {
       return sock.reply(msg.chat, `ꕥ La cantidad mínima para apostar es *¥100 ${currency}*.`, msg);
     }
