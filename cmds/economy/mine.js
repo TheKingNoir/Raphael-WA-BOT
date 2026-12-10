@@ -1,4 +1,19 @@
 import db from '#db';
+
+function parseJsonObj(val) {
+  if (!val) return {};
+  if (typeof val === 'object') return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 export default {
   command: ['mine', 'minar'],
   category: 'economy',
@@ -9,37 +24,45 @@ export default {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
     }
     const botId = sock?.user?.id.split(':')[0] + '@s.whatsapp.net';
-    const botSettings = db.getSettings(botId);
-    const monedas = botSettings?.currency || 'Coins';
-    let user = db.getChatUser(msg.chat, msg.sender);
-    const staminaConsumed = Math.floor(Math.random() * (5 - 1 + 1)) + 1;
-    if (user.stamina < staminaConsumed) {
+    const botSettings = db.getSettings(botId) || {};
+    const monedas = botSettings.currency || 'coins';
+    const user = db.getChatUser(msg.chat, msg.sender);
+    user.tools = parseJsonObj(user.tools);
+
+    const remaining = (user.lastmine || 0) - Date.now();
+    if (remaining > 0) {
+      return msg.reply(`ꕥ Debes esperar *${msToTime(remaining)}* para minar de nuevo.`);
+    }
+
+    const staminaConsumed = Math.floor(Math.random() * 5) + 1;
+    if ((user.stamina || 0) < staminaConsumed) {
       return msg.reply(`ꕥ No tienes suficiente energía para ir a minar.\n> Usa *${usedPrefix}heal* para curarte.`);
-    }    
+    }
     if (!user.tools?.pico) {
       return msg.reply(`ꕥ Necesitas un Pico para minar.\n> Compra uno en la tienda con: *${usedPrefix}buy pico*`);
-    }    
-    if (user.tools.pico.durability <= 10) {
+    }
+    if ((user.tools.pico.durability || 0) <= 10) {
       delete user.tools.pico;
       db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);
       return msg.reply(`ꕥ Tu Pico se ha roto por el uso y ha sido eliminado de tu inventario.\n> Compra uno nuevo con: *${usedPrefix}buy pico*`);
-    }    
-    const remaining = user.lastmine - Date.now();
-    if (remaining > 0) {
-      return msg.reply(`ꕥ Debes esperar *${msToTime(remaining)}* para minar de nuevo.`);
-    }    
-    user.stamina -= staminaConsumed;
-    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);    
-    const durabilityConsumed = Math.floor(Math.random() * (15 - 1 + 1)) + 1;
-    user.tools.pico.durability -= durabilityConsumed;    
-    if (user.tools.pico.durability <= 10) {
-      delete user.tools.pico;
     }
-    db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);    
+
+    user.stamina = Math.max(0, (user.stamina || 0) - staminaConsumed);
+    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);
+
+    const durabilityConsumed = Math.floor(Math.random() * 15) + 1;
+    user.tools.pico.durability -= durabilityConsumed;
+    if (user.tools.pico.durability <= 10) delete user.tools.pico;
+    db.setChatUser(msg.chat, msg.sender, 'tools', user.tools);
+
     user.lastmine = Date.now() + 10 * 60 * 1000;
-    db.setChatUser(msg.chat, msg.sender, 'lastmine', user.lastmine);    
-    let isLegendary = Math.random() < 0.02;
-    let reward, narration, bonusMsg = '';    
+    db.setChatUser(msg.chat, msg.sender, 'lastmine', user.lastmine);
+
+    const isLegendary = Math.random() < 0.02;
+    let reward;
+    let narration;
+    let bonusMsg = '';
+
     if (isLegendary) {
       reward = Math.floor(Math.random() * (13000 - 11000 + 1)) + 11000;
       narration = '¡DESCUBRISTE UN TESORO LEGENDARIO!\n\n';
@@ -53,9 +76,11 @@ export default {
         reward += bonus;
         bonusMsg = `\n「✿」 ¡Bonus de minería! Ganaste *${bonus.toLocaleString()}* ${monedas} extra`;
       }
-    }    
-    user.coins += reward;
-    db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);    
+    }
+
+    user.coins = (user.coins || 0) + reward;
+    db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
+
     let caption = `「✿」 ${narration} *${reward.toLocaleString()} ${monedas}*`;
     if (bonusMsg) caption += `\n${bonusMsg}`;
     await sock.reply(msg.chat, caption, msg);
