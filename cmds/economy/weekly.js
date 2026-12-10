@@ -1,4 +1,5 @@
 import db from '#db';
+
 export default {
   command: ['weekly', 'semanal'],
   category: 'economy',
@@ -7,37 +8,44 @@ export default {
     const chat = db.getChat(msg.chat);
     if (chat.adminonly || !chat.economy) {
       return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
-    }        
+    }
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const bot = db.getSettings(botId);
-    const currency = bot.currency;
-    const users = db.getUser(msg.sender);
+    const bot = db.getSettings(botId) || {};
+    const currency = bot.currency || 'coins';
+    const users = db.getUser(msg.sender) || {};
     const user = db.getChatUser(msg.chat, msg.sender);
+
     const gap = 7 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    if (now < user.lastweekly) {
+    if (user.lastweekly && now < user.lastweekly) {
       const wait = formatTime(Math.floor((user.lastweekly - now) / 1000));
       return sock.reply(msg.chat, `ꕥ Ya has reclamado tu recompensa semanal.\n> Puedes reclamarlo de nuevo en *${wait}*`, msg);
     }
-    let currentStreak = users.weeklyStreak;
-    const lost = users.weeklyStreak >= 1 && now - users.lastWeeklyGlobal > gap * 1.5;
+
+    let currentStreak = Number(users.weeklyStreak) || 0;
+    const lastGlobal = Number(users.lastWeeklyGlobal) || 0;
+    const lost = currentStreak >= 1 && lastGlobal > 0 && now - lastGlobal > gap * 1.5;
     if (lost) {
       currentStreak = 0;
       db.setUser(msg.sender, 'weeklyStreak', 0);
     }
-    const canClaimWeeklyGlobal = now - users.lastWeeklyGlobal >= gap;
+
+    const canClaimWeeklyGlobal = lastGlobal === 0 || now - lastGlobal >= gap;
     if (canClaimWeeklyGlobal) {
       currentStreak = Math.min(currentStreak + 1, 30);
       db.setUser(msg.sender, 'weeklyStreak', currentStreak);
       db.setUser(msg.sender, 'lastWeeklyGlobal', now);
     }
-    const coins = Math.min(40000 + (currentStreak - 1) * 5000, 185000);
+    const effectiveWeek = Math.max(1, currentStreak);
+
+    const coins = Math.min(40000 + (effectiveWeek - 1) * 5000, 185000);
     db.setChatUser(msg.chat, msg.sender, 'coins', (user.coins || 0) + coins);
     db.setChatUser(msg.chat, msg.sender, 'lastweekly', now + gap);
-    let nextReward = Math.min(40000 + currentStreak * 5000, 185000).toLocaleString();
-    let caption = `> Semana *${currentStreak + 1}* » *+¥${nextReward}*`;
+
+    const nextReward = Math.min(40000 + effectiveWeek * 5000, 185000).toLocaleString();
+    let caption = `> Semana *${effectiveWeek + 1}* » *+¥${nextReward}*`;
     if (lost) caption += `\n> ☆ ¡Has perdido tu racha de semanas!`;
-    sock.reply(msg.chat, `「❁」 Has reclamado tu recompensa semanal de *¥${coins.toLocaleString()} ${currency}* (Semana *${currentStreak}*)\n${caption}`, msg);
+    sock.reply(msg.chat, `「❁」 Has reclamado tu recompensa semanal de *¥${coins.toLocaleString()} ${currency}* (Semana *${effectiveWeek}*)\n${caption}`, msg);
   }
 };
 
