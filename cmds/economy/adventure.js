@@ -1,66 +1,85 @@
 import db from '#db';
+
+function parseJsonObj(val) {
+  if (!val) return {};
+  if (typeof val === 'object') return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 export default {
   command: ['adventure', 'aventura'],
   category: 'economy',
   description: 'Ir de aventuras para ganar coins.',
-  run: async ({ msg, sock, usedPrefix, command, text }) => {
+  run: async ({ msg, sock, usedPrefix, command }) => {
     const chat = db.getChat(msg.chat);
     if (chat.adminonly || !chat.economy) {
       return sock.reply(msg.chat, `ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`, msg);
-    }    
+    }
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    const settings = db.getSettings(botId);
-    const currency = settings.currency;
-    let user = db.getChatUser(msg.chat, msg.sender);
-    const staminaConsumed = Math.floor(Math.random() * (5 - 1 + 1)) + 1;
-    if (user.stamina < staminaConsumed) {
+    const settings = db.getSettings(botId) || {};
+    const currency = settings.currency || 'coins';
+    const user = db.getChatUser(msg.chat, msg.sender);
+    user.weapons = parseJsonObj(user.weapons);
+
+    const remainingTime = (user.lastadventure || 0) - Date.now();
+    if (remainingTime > 0) {
+      return sock.reply(msg.chat, `ꕥ Debes esperar *${msToTime(remainingTime)}* para usar *${usedPrefix + command}* de nuevo.`, msg);
+    }
+
+    const staminaConsumed = Math.floor(Math.random() * 5) + 1;
+    if ((user.stamina || 0) < staminaConsumed) {
       return msg.reply(`ꕥ No tienes suficiente stamina para salir de aventura.\n> Usa *${usedPrefix}heal* para curarte.`);
-    }    
-    let usingMagic = false;
-    let usingWeapon = false;    
+    }
+    if ((user.health || 0) < 5) {
+      return msg.reply(`ꕥ No tienes suficiente salud para volver a *aventurarte*.\n> Usa *${usedPrefix}heal* para curarte.`);
+    }
+
+    let usingWeapon = false;
     if (user.weapons?.espada) {
-      if (user.weapons.espada.durability <= 10) {
+      if ((user.weapons.espada.durability || 0) <= 10) {
         delete user.weapons.espada;
         db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
         return msg.reply(`ꕥ Tu Espada se ha roto por el uso y ha sido eliminada de tu inventario.\n> Compra una nueva con: *${usedPrefix}buy espada*`);
       }
       usingWeapon = true;
     } else {
-      const magicConsumed = Math.floor(Math.random() * (12 - 1 + 1)) + 1;
-      if (user.magic < magicConsumed) {
+      const magicConsumed = Math.floor(Math.random() * 12) + 1;
+      if ((user.magic || 0) < magicConsumed) {
         return msg.reply(`ꕥ Tu magia está agotada y no tienes un arma.\n> Toma una poción para reabastecer tu magia o compra un arma con: *${usedPrefix}buy espada*`);
       }
-      usingMagic = true;
-      user.magic -= magicConsumed;
+      user.magic = Math.max(0, (user.magic || 0) - magicConsumed);
       db.setChatUser(msg.chat, msg.sender, 'magic', user.magic);
-    }    
-    if (user.health < 5) {
-      return msg.reply(`ꕥ No tienes suficiente salud para volver a *aventurarte*.\n> Usa *${usedPrefix}heal* para curarte.`);
-    }    
-    const remainingTime = user.lastadventure - Date.now();
-    if (remainingTime > 0) {
-      return sock.reply(msg.chat, `ꕥ Debes esperar *${msToTime(remainingTime)}* para usar *${usedPrefix + command}* de nuevo.`, msg);
-    }    
-    user.stamina -= staminaConsumed;
-    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);    
+    }
+
+    user.stamina = Math.max(0, (user.stamina || 0) - staminaConsumed);
+    db.setChatUser(msg.chat, msg.sender, 'stamina', user.stamina);
+
     const rand = Math.random();
     let cantidad = 0;
-    let salud = Math.floor(Math.random() * (20 - 1 + 1)) + 1;
-    let durabilityConsumed = Math.floor(Math.random() * (15 - 1 + 1)) + 1;
-    let message;    
+    const salud = Math.floor(Math.random() * 20) + 1;
+    const durabilityConsumed = Math.floor(Math.random() * 15) + 1;
+    let message;
+
     if (rand < 0.4) {
-      if (usingWeapon) {
+      if (usingWeapon && user.weapons.espada) {
         user.weapons.espada.durability -= durabilityConsumed;
-        if (user.weapons.espada.durability <= 10) {
-          delete user.weapons.espada;
-        }
+        if (user.weapons.espada.durability <= 10) delete user.weapons.espada;
         db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
       }
       cantidad = Math.floor(Math.random() * (18000 - 14000 + 1)) + 14000;
-      user.coins += cantidad;
-      user.health -= salud;
+      user.coins = (user.coins || 0) + cantidad;
+      user.health = Math.max(0, (user.health || 0) - salud);
       db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
-      db.setChatUser(msg.chat, msg.sender, 'health', user.health);      
+      db.setChatUser(msg.chat, msg.sender, 'health', user.health);
+
       const successMessages = [
         `Derrotaste a un ogro emboscado entre los árboles de Drakonia, ganaste *¥${cantidad.toLocaleString()} ${currency}*.`,
         `Te conviertes en campeón del torneo de gladiadores de Valoria, ganaste *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -75,36 +94,30 @@ export default {
       ];
       message = pickRandom(successMessages);
     } else if (rand < 0.7) {
-      if (usingWeapon) {
+      if (usingWeapon && user.weapons.espada) {
         user.weapons.espada.durability -= durabilityConsumed;
-        if (user.weapons.espada.durability <= 10) {
-          delete user.weapons.espada;
-        }
+        if (user.weapons.espada.durability <= 10) delete user.weapons.espada;
         db.setChatUser(msg.chat, msg.sender, 'weapons', user.weapons);
       }
       cantidad = Math.floor(Math.random() * (11000 - 9000 + 1)) + 9000;
       const total = (user.coins || 0) + (user.bank || 0);
       if (total >= cantidad) {
-        if (user.coins >= cantidad) {
+        if ((user.coins || 0) >= cantidad) {
           user.coins -= cantidad;
           db.setChatUser(msg.chat, msg.sender, 'coins', user.coins);
         } else {
-          const restante = cantidad - user.coins;
-          user.coins = 0;
-          user.bank -= restante;
+          const restante = cantidad - (user.coins || 0);
           db.setChatUser(msg.chat, msg.sender, 'coins', 0);
-          db.setChatUser(msg.chat, msg.sender, 'bank', user.bank);
+          db.setChatUser(msg.chat, msg.sender, 'bank', Math.max(0, (user.bank || 0) - restante));
         }
       } else {
         cantidad = total;
-        user.coins = 0;
-        user.bank = 0;
         db.setChatUser(msg.chat, msg.sender, 'coins', 0);
         db.setChatUser(msg.chat, msg.sender, 'bank', 0);
       }
-      user.health -= salud;
-      if (user.health < 0) user.health = 0;
-      db.setChatUser(msg.chat, msg.sender, 'health', user.health);      
+      user.health = Math.max(0, (user.health || 0) - salud);
+      db.setChatUser(msg.chat, msg.sender, 'health', user.health);
+
       const failMessages = [
         `El hechicero oscuro te lanzó una maldición y huyes perdiendo *¥${cantidad.toLocaleString()} ${currency}*.`,
         `Te extravías en la jungla de Zarkelia y unos bandidos te asaltan, pierdes *¥${cantidad.toLocaleString()} ${currency}*.`,
@@ -117,14 +130,15 @@ export default {
       message = pickRandom(failMessages);
     } else {
       const neutralMessages = [
-        `Exploras ruinas antiguas y aprendes secretos ocultos.`,
-        `Sigues la pista de un espectro pero desaparece entre la niebla.`,
-        `Acompañas a una princesa por los desiertos de Thaloria sin contratiempos.`,
-        `Recorres un bosque encantado y descubres nuevas rutas.`,
-        `Visitas una aldea remota y escuchas relatos de viejas batallas.`
+        'Exploras ruinas antiguas y aprendes secretos ocultos.',
+        'Sigues la pista de un espectro pero desaparece entre la niebla.',
+        'Acompañas a una princesa por los desiertos de Thaloria sin contratiempos.',
+        'Recorres un bosque encantado y descubres nuevas rutas.',
+        'Visitas una aldea remota y escuchas relatos de viejas batallas.'
       ];
       message = pickRandom(neutralMessages);
-    }    
+    }
+
     db.setChatUser(msg.chat, msg.sender, 'lastadventure', Date.now() + 20 * 60 * 1000);
     await sock.sendMessage(msg.chat, { text: `「✿」 ${message}` }, { quoted: msg });
   }
