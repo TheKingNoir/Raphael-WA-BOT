@@ -40,7 +40,7 @@ function buildCategorySection(cat, cmds, prefix) {
     const aliases = cmd.alias.map(a => `${prefix}${a}`).join(' › ');
     section += `✨ *${aliases}*${cmd.uso ? ` + ${cmd.uso}` : ''}\n`;
     section += `☞︎ _${cmd.desc}_\n`;
-    section += `┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\n`;
+    section += `┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─\n`;
   }
   section += `╚══ •☘︎• ══════ •☘︎• ══╝`;
   return section;
