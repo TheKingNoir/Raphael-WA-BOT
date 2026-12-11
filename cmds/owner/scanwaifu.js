@@ -1,8 +1,10 @@
-import { spawn } from 'child_process';
+import { spawn, execFile } from 'child_process';
+import { promisify } from 'util';
 import { promises as fs } from 'fs';
 import path from 'path';
 import db from '#db';
 
+const execFileAsync = promisify(execFile);
 const CHARS_PATH = path.join(process.cwd(), 'core', 'characters.json');
 const SCRIPT_PATH = path.join(process.cwd(), 'scripts', 'importChars.js');
 const STATE_PATH = path.join(process.cwd(), 'core', 'scanner_state.json');
@@ -70,6 +72,50 @@ async function getCatalogStats() {
     return { seriesCount: seriesEntries.length, charsCount };
   } catch {
     return { seriesCount: 0, charsCount: 0 };
+  }
+}
+
+async function runGit(gitArgs) {
+  return execFileAsync('git', gitArgs, {
+    cwd: process.cwd(),
+    timeout: 45000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  });
+}
+
+async function backupCatalogToGitHub(addedCount = 0) {
+  try {
+    const filesToAdd = [];
+    for (const rel of ['core/characters.json', 'core/scanner_state.json']) {
+      try {
+        await fs.access(path.join(process.cwd(), rel));
+        filesToAdd.push(rel);
+      } catch {}
+    }
+
+    if (!filesToAdd.length) {
+      return { ok: false, message: 'No se encontraron archivos de catálogo para respaldar.' };
+    }
+
+    await runGit(['add', '--', ...filesToAdd]);
+
+    const { stdout: statusOut } = await runGit(['status', '--porcelain', '--', ...filesToAdd]);
+    if (!statusOut.trim()) {
+      return { ok: true, skipped: true, message: 'Sin cambios nuevos que subir.' };
+    }
+
+    const commitMsg = addedCount > 0
+      ? `Auto-backup RW (+${addedCount} personajes)`
+      : 'Auto-backup catálogo RW';
+
+    await runGit(['commit', '-m', commitMsg]);
+    await runGit(['push']);
+
+    return { ok: true, skipped: false, message: 'Respaldado en GitHub correctamente.' };
+  } catch (err) {
+    const rawErr = String(err?.stderr || err?.stdout || err?.message || 'Error desconocido').trim();
+    const shortErr = rawErr.split('\n').slice(-2).join(' ').slice(0, 180);
+    return { ok: false, message: shortErr };
   }
 }
 
@@ -146,10 +192,23 @@ export default {
         text += `» *${usedPrefix}scanwaifu start [páginas] [inicio]* _(Personalizado)_\n`;
         text += `» *${usedPrefix}scanwaifu anime [nombre]* _(Escanear 1 serie específica)_\n`;
         text += `» *${usedPrefix}scanwaifu stop* _(Detener escaneo)_\n`;
+        text += `» *${usedPrefix}scanwaifu backup* _(Subir respaldo a GitHub ahora)_\n`;
         text += `» *${usedPrefix}scanwaifu reset* _(Volver el puntero a Pág. 1)_\n`;
         text += `» *${usedPrefix}resumen rw* _(Ver este resumen)_`;
 
         return msg.reply(text.trim());
+      }
+
+      // =====================================================
+      // 1.5. RESPALDO MANUAL A GITHUB (!scanwaifu backup)
+      // =====================================================
+      if (['backup', 'respaldo', 'push'].includes(firstArg)) {
+        await msg.reply('⏳ Subiendo respaldo de personajes a GitHub...');
+        const backupRes = await backupCatalogToGitHub(0);
+        if (backupRes.ok) {
+          return msg.reply(`❀ *GitHub:* ${backupRes.message}`);
+        }
+        return msg.reply(`ꕥ *Error al respaldar en GitHub:*\n> _${backupRes.message}_`);
       }
 
       // =====================================================
@@ -181,6 +240,7 @@ export default {
           } catch {}
         }, 3000);
 
+        // Si ya completó páginas enteras antes de parar, guardar ese avance
         let savedState = await loadScannerState();
         if (state.isMassive && state.currentAnimeIndex > 1) {
           const completedPages = Math.floor((state.currentAnimeIndex - 1) / 20);
@@ -191,12 +251,20 @@ export default {
         }
 
         const { seriesCount, charsCount } = await getCatalogStats();
+        let backupLine = '';
+        if (state.addedThisRun > 0) {
+          const backupRes = await backupCatalogToGitHub(state.addedThisRun);
+          backupLine = backupRes.ok
+            ? `\n» GitHub: *${backupRes.message}*`
+            : `\n» GitHub: _Falló (${backupRes.message})_`;
+        }
+
         return msg.reply(
           `❀ *Escaneo detenido correctamente.*\n\n` +
           `» Personajes agregados en esta sesión: *+${state.addedThisRun}*\n` +
           `❖ Series totales: *${seriesCount.toLocaleString()}*\n` +
           `♡ Personajes totales: *${charsCount.toLocaleString()}*\n` +
-          `» Próxima página guardada: *Pág. ${savedState.nextPage}*\n` +
+          `» Próxima página guardada: *Pág. ${savedState.nextPage}*${backupLine}\n` +
           `> Todo lo escaneado ya quedó guardado.`
         );
       }
@@ -317,6 +385,14 @@ export default {
           if (!wasStopped && targetChat) {
             try {
               const afterStats = await getCatalogStats();
+              let backupLine = '';
+              if (code === 0) {
+                const backupRes = await backupCatalogToGitHub(added);
+                backupLine = backupRes.ok
+                  ? `» GitHub: *${backupRes.message}*\n`
+                  : `» GitHub: _Error al subir (${backupRes.message})_\n`;
+              }
+
               let finishMsg = code === 0
                 ? `✿ *Escaneo Automático Completado* ✿\n\n`
                 : `ꕥ *El escaneo terminó con código ${code}*\n\n`;
@@ -325,6 +401,7 @@ export default {
               finishMsg += `» Personajes nuevos: *+${added}*\n`;
               finishMsg += `❖ Series totales: *${afterStats.seriesCount.toLocaleString()}*\n`;
               finishMsg += `♡ Personajes totales: *${afterStats.charsCount.toLocaleString()}*\n`;
+              if (backupLine) finishMsg += backupLine;
               if (wasMassive && code === 0) {
                 finishMsg += `» Próxima página guardada: *Pág. ${nextSavedPage}*\n`;
                 finishMsg += `\n> Usa *${usedPrefix}scanwaifu start* cuando quieras escanear los siguientes 100 animes.`;
@@ -351,6 +428,7 @@ export default {
         `» *${usedPrefix}scanwaifu start* _(Continúa automático donde quedó)_\n` +
         `» *${usedPrefix}scanwaifu anime [nombre]*\n` +
         `» *${usedPrefix}scanwaifu stop*\n` +
+        `» *${usedPrefix}scanwaifu backup* _(Subir respaldo a GitHub)_\n` +
         `» *${usedPrefix}scanwaifu reset* _(Volver a Pág. 1)_\n` +
         `» *${usedPrefix}resumen rw*`
       );
