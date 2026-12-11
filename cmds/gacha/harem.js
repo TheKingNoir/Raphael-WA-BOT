@@ -28,6 +28,7 @@ export default {
       const name = userGlobal?.name || userId.split('@')[0];
       const structure = await loadCharacters();
       const allCharacters = flattenCharacters(structure);
+      const charMap = new Map(allCharacters.map(c => [String(c.id), c]));
 
       let ownedIDs = [];
       const userData = db.getChatUser(msg.chat, userId);
@@ -44,36 +45,39 @@ export default {
         return sock.sendMessage(msg.chat, { text: replyText, mentions: [userId] }, { quoted: msg });
       }
 
-      const charactersWithValues = ownedIDs.map(id => {
+      const resolveCharData = (id) => {
         const globalChar = db.getCharacter(id);
         const chatChar = db.getCharacter(msg.chat + '__' + id);
-        const value = typeof globalChar?.value === 'number' ? globalChar.value : (chatChar?.value || 0);
-        return { id, value };
-      });
+        const jsonRec = charMap.get(String(id));
+
+        const gVal = Number(globalChar?.value) || 0;
+        const cVal = Number(chatChar?.value) || 0;
+        const jVal = Number(jsonRec?.value) || 0;
+        const value = gVal > 0 ? gVal : (cVal > 0 ? cVal : jVal);
+
+        const charName = jsonRec?.name || chatChar?.name || globalChar?.name || `ID:${id}`;
+        return { id, name: charName, value };
+      };
+
+      const charactersWithValues = ownedIDs.map(resolveCharData);
       charactersWithValues.sort((a, b) => b.value - a.value);
-      const sortedIDs = charactersWithValues.map(item => item.id);
 
       const pageArg = args.find(a => /^\d+$/.test(a));
       const page = pageArg ? parseInt(pageArg, 10) : 1;
       const perPage = 64;
-      const totalPages = Math.ceil(sortedIDs.length / perPage);
+      const totalPages = Math.ceil(charactersWithValues.length / perPage);
       if (page < 1 || page > totalPages) {
         return msg.reply(`❀ Página no válida. Hay un total de *${totalPages}* páginas.`);
       }
 
       const start = (page - 1) * perPage;
-      const end = Math.min(start + perPage, sortedIDs.length);
+      const end = Math.min(start + perPage, charactersWithValues.length);
       let message = `✿ Personajes reclamados ✿\n`;
       message += `⌦ Usuario: *${name}*\n`;
-      message += `♡ Personajes: *(${sortedIDs.length})*\n\n`;
+      message += `♡ Personajes: *(${charactersWithValues.length})*\n\n`;
 
       for (let i = start; i < end; i++) {
-        const id = sortedIDs[i];
-        const globalChar2 = db.getCharacter(id);
-        const chatChar2 = db.getCharacter(msg.chat + '__' + id);
-        const jsonRec = allCharacters.find(c => String(c.id) === String(id));
-        const charName = jsonRec?.name || chatChar2?.name || globalChar2?.name || `ID:${id}`;
-        const value = typeof globalChar2?.value === 'number' ? globalChar2.value : (chatChar2?.value || 0);
+        const { name: charName, value } = charactersWithValues[i];
         message += `» *${charName}* (*${value.toLocaleString()}*)\n`;
       }
 
