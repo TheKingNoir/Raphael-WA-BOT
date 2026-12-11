@@ -8,12 +8,14 @@ import {
   validateTokenForPairing,
   updateSubbotConfig,
   getSubbotConfig,
-  formatRemaining
+  formatRemaining,
+  changeTokenNumber,
 } from './tokens.js';
 import {
   normalizeSubbotPhone,
   startSubbot,
-  getActiveSubbots
+  getActiveSubbots,
+  stopSubbot,
 } from './subbots.js';
 
 const DEFAULT_SEPARATOR = '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄';
@@ -388,7 +390,19 @@ async function handleRequest(req, res) {
     }
 
     // 7. Guardar personalización (pestaña Personalizar)
-    if (req.method === 'POST' && pathname === '/api/subbot/config/save') {
+    if (req.method === 'POST' && pathname === '/api/subbot/change-number') {
+  const { oldPhone, newPhone, pin, code } = await readBody(req);
+  const oldC = normalizeSubbotPhone(oldPhone), newC = normalizeSubbotPhone(newPhone), p = String(pin || code || '').trim().toUpperCase();
+  if (!oldC || !newC) return sendJson(res, 400, { ok: false, message: 'Ingresa ambos números con código de país.' });
+  if (!p) return sendJson(res, 400, { ok: false, message: 'Ingresa tu código PIN.' });
+  try {
+    const up = changeTokenNumber(oldC, newC, p);
+    await stopSubbot(oldC, { deleteSession: true }).catch(() => {});
+    webPairings.delete(oldC);
+    return sendJson(res, 200, { ok: true, oldPhone: oldC, newPhone: newC, remaining: formatRemaining(up.expiresAt), message: 'Número cambiado. Se conservaron tu PIN, tiempo y personalización.' });
+  } catch (e) { return sendJson(res, 400, { ok: false, message: e.message || 'Error al cambiar número.' }); }
+}
+      if (req.method === 'POST' && pathname === '/api/subbot/config/save') {
       const {
         phone,
         botName,
