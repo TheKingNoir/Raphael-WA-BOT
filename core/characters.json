@@ -663,6 +663,49 @@
       }
     ]
   },
+  "263": {
+    "name": "Hajime no Ippo: THE FIGHTING!",
+    "tags": [
+      "HNITF"
+    ],
+    "characters": [
+      {
+        "id": "1817",
+        "name": "Ryou Mashiba",
+        "gender": "Hombre",
+        "tags": [
+          "mashiba_ryou"
+        ],
+        "value": 2593
+      },
+      {
+        "id": "51685",
+        "name": "Takuma Saeki",
+        "gender": "Hombre",
+        "tags": [
+          "saeki_takuma"
+        ],
+        "value": 1658
+      }
+    ]
+  },
+  "270": {
+    "name": "HELLSING",
+    "tags": [
+      "HELLSI"
+    ],
+    "characters": [
+      {
+        "id": "15819",
+        "name": "Baobhan Sith",
+        "gender": "Desconocido",
+        "tags": [
+          "baobhan_sith_(fate)"
+        ],
+        "value": 1631
+      }
+    ]
+  },
   "339": {
     "name": "serial experiments lain",
     "tags": [
@@ -749,6 +792,158 @@
           "lin_xien"
         ],
         "value": 1834
+      }
+    ]
+  },
+  "392": {
+    "name": "Yuu☆Yuu☆Hakusho",
+    "tags": [
+      "YYH"
+    ],
+    "characters": [
+      {
+        "id": "732",
+        "name": "Hiei",
+        "gender": "Hombre",
+        "tags": [
+          "hiei_(yu_yu_hakusho)"
+        ],
+        "value": 4433
+      },
+      {
+        "id": "730",
+        "name": "Kazuma Kuwabara",
+        "gender": "Hombre",
+        "tags": [
+          "kuwabara_kazuma"
+        ],
+        "value": 3972
+      },
+      {
+        "id": "7176",
+        "name": "Toguro Otouto",
+        "gender": "Hombre",
+        "tags": [
+          "toguro_otouto"
+        ],
+        "value": 2976
+      },
+      {
+        "id": "3106",
+        "name": "Shinobu Sensui",
+        "gender": "Hombre",
+        "tags": [
+          "sensui_shinobu"
+        ],
+        "value": 2694
+      },
+      {
+        "id": "735",
+        "name": "Genkai",
+        "gender": "Desconocido",
+        "tags": [
+          "genkai_(yu_yu_hakusho)"
+        ],
+        "value": 2559
+      },
+      {
+        "id": "733",
+        "name": "Keiko Yukimura",
+        "gender": "Mujer",
+        "tags": [
+          "yukimura_keiko"
+        ],
+        "value": 2745
+      },
+      {
+        "id": "8595",
+        "name": "Shizuru Kuwabara",
+        "gender": "Mujer",
+        "tags": [
+          "kuwabara_shizuru"
+        ],
+        "value": 2290
+      },
+      {
+        "id": "13837",
+        "name": "Raizen",
+        "gender": "Desconocido",
+        "tags": [
+          "raizen_(yu_yu_hakusho)"
+        ],
+        "value": 2177
+      },
+      {
+        "id": "8728",
+        "name": "Koto",
+        "gender": "Mujer",
+        "tags": [
+          "koto_(yu_yu_hakusho)"
+        ],
+        "value": 2148
+      },
+      {
+        "id": "16762",
+        "name": "Mukuro",
+        "gender": "Desconocido",
+        "tags": [
+          "mukuro_(yu_yu_hakusho)"
+        ],
+        "value": 2021
+      },
+      {
+        "id": "8709",
+        "name": "Puu",
+        "gender": "Desconocido",
+        "tags": [
+          "puu_(yu_yu_hakusho)"
+        ],
+        "value": 2077
+      },
+      {
+        "id": "8635",
+        "name": "Atsuko Urameshi",
+        "gender": "Desconocido",
+        "tags": [
+          "urameshi_atsuko"
+        ],
+        "value": 1955
+      },
+      {
+        "id": "8716",
+        "name": "Toguro Ani",
+        "gender": "Hombre",
+        "tags": [
+          "toguro_ani"
+        ],
+        "value": 1894
+      },
+      {
+        "id": "28803",
+        "name": "Itsuki",
+        "gender": "Desconocido",
+        "tags": [
+          "itsuki_(yu_yu_hakusho)"
+        ],
+        "value": 1887
+      },
+      {
+        "id": "39252",
+        "name": "Koko",
+        "gender": "Desconocido",
+        "tags": [
+          "koko_(yuuki_(yuyuki000))"
+        ],
+        "value": 1728
+      },
+      {
+        "id": "8706",
+        "name": "Ruka",
+        "gender": "Desconocido",
+        "tags": [
+          "ruka_(yu_yu_hakusho)"
+        ],
+        "value": 1711
       }
     ]
   },
@@ -1072,6 +1267,50 @@
       }
     ]
   },
+  "527": {
+    "name": "Pocket Monsters",
+    "tags": [
+      "PM"
+    ],
+    "characters": [
+      {
+        "id": "224575",
+        "name": "Laplace",
+        "gender": "Desconocido",
+        "tags": [
+          "laplace_(mon-musu_quest!)"
+        ],
+        "value": 1828
+      },
+      {
+        "id": "149753",
+        "name": "Pink Butterfree",
+        "gender": "Desconocido",
+        "tags": [
+          "pink_butterfree"
+        ],
+        "value": 1894
+      },
+      {
+        "id": "31046",
+        "name": "Samurai",
+        "gender": "Desconocido",
+        "tags": [
+          "samurai_(7th_dragon_series)"
+        ],
+        "value": 1671
+      },
+      {
+        "id": "244991",
+        "name": "Gentleman",
+        "gender": "Hombre",
+        "tags": [
+          "gentleman_(pokemon)"
+        ],
+        "value": 1587
+      }
+    ]
+  },
   "578": {
     "name": "Hotaru no Haka",
     "tags": [
@@ -1202,6 +1441,32 @@
           "tubalcain_alhambra"
         ],
         "value": 1745
+      }
+    ]
+  },
+  "790": {
+    "name": "Ergo Proxy",
+    "tags": [
+      "EP"
+    ],
+    "characters": [
+      {
+        "id": "642",
+        "name": "Vincent Law",
+        "gender": "Hombre",
+        "tags": [
+          "vincent_law"
+        ],
+        "value": 3177
+      },
+      {
+        "id": "644",
+        "name": "Pino",
+        "gender": "Mujer",
+        "tags": [
+          "pino_(ergo_proxy)"
+        ],
+        "value": 3082
       }
     ]
   },
@@ -2591,6 +2856,41 @@
       }
     ]
   },
+  "1943": {
+    "name": "Paprika",
+    "tags": [
+      "PAPRIK"
+    ],
+    "characters": [
+      {
+        "id": "3797",
+        "name": "Paprika",
+        "gender": "Mujer",
+        "tags": [
+          "paprika_(sweet_paprika)"
+        ],
+        "value": 2973
+      },
+      {
+        "id": "3798",
+        "name": "Atsuko Chiba",
+        "gender": "Mujer",
+        "tags": [
+          "chiba_atsuko"
+        ],
+        "value": 2412
+      },
+      {
+        "id": "3799",
+        "name": "Kousaku Tokita",
+        "gender": "Hombre",
+        "tags": [
+          "tokita_kousaku"
+        ],
+        "value": 2025
+      }
+    ]
+  },
   "2025": {
     "name": "DARKER THAN BLACK: Kuro no Keiyakusha",
     "tags": [
@@ -2695,6 +2995,32 @@
           "kouno_yutaka"
         ],
         "value": 1760
+      }
+    ]
+  },
+  "2034": {
+    "name": "Lovely★Complex",
+    "tags": [
+      "LC"
+    ],
+    "characters": [
+      {
+        "id": "2379",
+        "name": "Risa Koizumi",
+        "gender": "Mujer",
+        "tags": [
+          "koizumi_risa"
+        ],
+        "value": 3703
+      },
+      {
+        "id": "2380",
+        "name": "Atsushi Ootani",
+        "gender": "Hombre",
+        "tags": [
+          "ootani_atsushi"
+        ],
+        "value": 3372
       }
     ]
   },
@@ -4163,6 +4489,113 @@
       }
     ]
   },
+  "6213": {
+    "name": "Toaru Kagaku no Railgun",
+    "tags": [
+      "TKNR"
+    ],
+    "characters": [
+      {
+        "id": "20622",
+        "name": "Kazari Uiharu",
+        "gender": "Mujer",
+        "tags": [
+          "uiharu_kazari"
+        ],
+        "value": 2563
+      },
+      {
+        "id": "28986",
+        "name": "Mitsuko Kongou",
+        "gender": "Mujer",
+        "tags": [
+          "kongou_mitsuko"
+        ],
+        "value": 2533
+      },
+      {
+        "id": "20620",
+        "name": "Harumi Kiyama",
+        "gender": "Mujer",
+        "tags": [
+          "kiyama_harumi"
+        ],
+        "value": 2100
+      },
+      {
+        "id": "26941",
+        "name": "Mii Konori",
+        "gender": "Mujer",
+        "tags": [
+          "konori_mii"
+        ],
+        "value": 2088
+      },
+      {
+        "id": "29087",
+        "name": "Kinuho Wannai",
+        "gender": "Mujer",
+        "tags": [
+          "wannai_kinuho"
+        ],
+        "value": 1899
+      },
+      {
+        "id": "29082",
+        "name": "Tsuzuri Tessou",
+        "gender": "Mujer",
+        "tags": [
+          "tessou_tsuzuri"
+        ],
+        "value": 1881
+      },
+      {
+        "id": "29090",
+        "name": "Maaya Awatsuki",
+        "gender": "Mujer",
+        "tags": [
+          "awatsuki_maaya"
+        ],
+        "value": 2001
+      },
+      {
+        "id": "30455",
+        "name": "Erii Haruue",
+        "gender": "Desconocido",
+        "tags": [
+          "haruue_erii"
+        ],
+        "value": 1826
+      },
+      {
+        "id": "27016",
+        "name": "Miho Juufuku",
+        "gender": "Desconocido",
+        "tags": [
+          "juufuku_miho"
+        ],
+        "value": 1858
+      },
+      {
+        "id": "31499",
+        "name": "Banri Edasaki",
+        "gender": "Desconocido",
+        "tags": [
+          "edasaki_banri"
+        ],
+        "value": 1638
+      },
+      {
+        "id": "42500",
+        "name": "Gensei Kihara",
+        "gender": "Desconocido",
+        "tags": [
+          "kihara_gensei"
+        ],
+        "value": 1756
+      }
+    ]
+  },
   "6746": {
     "name": "Durarara!!",
     "tags": [
@@ -4484,6 +4917,59 @@
       }
     ]
   },
+  "7785": {
+    "name": "Yojouhan Shinwa Taikei",
+    "tags": [
+      "YST"
+    ],
+    "characters": [
+      {
+        "id": "30579",
+        "name": "Watashi",
+        "gender": "Hombre",
+        "tags": [
+          "watashi_(yojouhan)"
+        ],
+        "value": 4078
+      },
+      {
+        "id": "32556",
+        "name": "Ozu",
+        "gender": "Hombre",
+        "tags": [
+          "ozu_(yojouhan)"
+        ],
+        "value": 3143
+      },
+      {
+        "id": "32647",
+        "name": "Seitarou Higuchi",
+        "gender": "Hombre",
+        "tags": [
+          "higuchi_seitarou"
+        ],
+        "value": 2386
+      },
+      {
+        "id": "33023",
+        "name": "Ryouko Hanuki",
+        "gender": "Mujer",
+        "tags": [
+          "hanuki_ryouko"
+        ],
+        "value": 2004
+      },
+      {
+        "id": "32650",
+        "name": "Masaki Jougasaki",
+        "gender": "Hombre",
+        "tags": [
+          "jougasaki_masaki"
+        ],
+        "value": 1866
+      }
+    ]
+  },
   "8074": {
     "name": "Gakuen Mokushiroku: HIGHSCHOOL OF THE DEAD",
     "tags": [
@@ -4543,6 +5029,104 @@
           "niki_toshimi"
         ],
         "value": 1635
+      }
+    ]
+  },
+  "8769": {
+    "name": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
+    "tags": [
+      "ONIGKN"
+    ],
+    "characters": [
+      {
+        "id": "37302",
+        "name": "Ayase Aragaki",
+        "gender": "Mujer",
+        "tags": [
+          "aragaki_ayase"
+        ],
+        "value": 2861
+      },
+      {
+        "id": "31007",
+        "name": "Manami Tamura",
+        "gender": "Mujer",
+        "tags": [
+          "tamura_manami"
+        ],
+        "value": 2143
+      },
+      {
+        "id": "37303",
+        "name": "Kanako Kurusu",
+        "gender": "Mujer",
+        "tags": [
+          "kurusu_kanako"
+        ],
+        "value": 2069
+      },
+      {
+        "id": "38695",
+        "name": "Bridget Evans",
+        "gender": "Mujer",
+        "tags": [
+          "bridget_evans"
+        ],
+        "value": 1816
+      },
+      {
+        "id": "37596",
+        "name": "Meruru",
+        "gender": "Mujer",
+        "tags": [
+          "meruru_(oreimo)"
+        ],
+        "value": 1818
+      },
+      {
+        "id": "38474",
+        "name": "Tamaki Gokou",
+        "gender": "Mujer",
+        "tags": [
+          "gokou_tamaki"
+        ],
+        "value": 1795
+      },
+      {
+        "id": "37196",
+        "name": "Daisuke Kousaka",
+        "gender": "Hombre",
+        "tags": [
+          "kousaka_daisuke"
+        ],
+        "value": 1829
+      },
+      {
+        "id": "37195",
+        "name": "Yoshino Kousaka",
+        "gender": "Mujer",
+        "tags": [
+          "kousaka_yoshino"
+        ],
+        "value": 1838
+      },
+      {
+        "id": "38035",
+        "name": "Kouhei Akagi",
+        "gender": "Hombre",
+        "tags": [
+          "akagi_kouhei_(relations_sisterxsister)"
+        ],
+        "value": 1678
+      },
+      {
+        "id": "38706",
+        "name": "Kirara Hoshino",
+        "gender": "Mujer",
+        "tags": [
+          "hoshino_kirara"
+        ],
+        "value": 1804
       }
     ]
   },
@@ -5985,6 +6569,41 @@
       }
     ]
   },
+  "11633": {
+    "name": "Blood Lad",
+    "tags": [
+      "BL"
+    ],
+    "characters": [
+      {
+        "id": "36773",
+        "name": "Wolf",
+        "gender": "Hombre",
+        "tags": [
+          "wolf_(blood_lad)"
+        ],
+        "value": 2586
+      },
+      {
+        "id": "36772",
+        "name": "Bell Hydra",
+        "gender": "Mujer",
+        "tags": [
+          "bell_hydra"
+        ],
+        "value": 2420
+      },
+      {
+        "id": "36361",
+        "name": "Fuyumi Yanagi",
+        "gender": "Desconocido",
+        "tags": [
+          "yanagi_fuyumi"
+        ],
+        "value": 2358
+      }
+    ]
+  },
   "11741": {
     "name": "Fate/Zero 2nd Season",
     "tags": [
@@ -6902,6 +7521,67 @@
       }
     ]
   },
+  "14289": {
+    "name": "Sukitte Ii na yo.",
+    "tags": [
+      "SINY"
+    ],
+    "characters": [
+      {
+        "id": "24201",
+        "name": "Mei Tachibana",
+        "gender": "Mujer",
+        "tags": [
+          "tachibana_meiko"
+        ],
+        "value": 3049
+      }
+    ]
+  },
+  "14345": {
+    "name": "BTOOOM!",
+    "tags": [
+      "BTOOOM"
+    ],
+    "characters": [
+      {
+        "id": "52941",
+        "name": "Himiko",
+        "gender": "Mujer",
+        "tags": [
+          "himiko_(btooom!)"
+        ],
+        "value": 2660
+      },
+      {
+        "id": "49657",
+        "name": "Ryouta Sakamoto",
+        "gender": "Desconocido",
+        "tags": [
+          "sakamoto_ryouta"
+        ],
+        "value": 2587
+      },
+      {
+        "id": "75878",
+        "name": "Shiki Murasaki",
+        "gender": "Mujer",
+        "tags": [
+          "murasaki_shikibu_(fate)"
+        ],
+        "value": 1637
+      },
+      {
+        "id": "66321",
+        "name": "Souichi Natsume",
+        "gender": "Hombre",
+        "tags": [
+          "natsume_souichirou"
+        ],
+        "value": 1599
+      }
+    ]
+  },
   "14467": {
     "name": "K",
     "tags": [
@@ -7579,6 +8259,113 @@
       }
     ]
   },
+  "16742": {
+    "name": "Watashi ga Motenai no wa Dou Kangaetemo Omaera ga Warui!",
+    "tags": [
+      "WGMNWD"
+    ],
+    "characters": [
+      {
+        "id": "50057",
+        "name": "Tomoko Kuroki",
+        "gender": "Mujer",
+        "tags": [
+          "kuroki_tomoko"
+        ],
+        "value": 4798
+      },
+      {
+        "id": "67405",
+        "name": "Tomoki Kuroki",
+        "gender": "Hombre",
+        "tags": [
+          "kuroki_tomoki"
+        ],
+        "value": 2282
+      },
+      {
+        "id": "52827",
+        "name": "Yuu Naruse",
+        "gender": "Mujer",
+        "tags": [
+          "naruse_yuu"
+        ],
+        "value": 2095
+      },
+      {
+        "id": "126831",
+        "name": "Hina Nemoto",
+        "gender": "Mujer",
+        "tags": [
+          "nemoto_hina"
+        ],
+        "value": 2081
+      },
+      {
+        "id": "77181",
+        "name": "Kiko Satozaki",
+        "gender": "Mujer",
+        "tags": [
+          "satozaki_kiko"
+        ],
+        "value": 1769
+      },
+      {
+        "id": "131590",
+        "name": "Megumi Imae",
+        "gender": "Mujer",
+        "tags": [
+          "imae_megumi"
+        ],
+        "value": 1837
+      },
+      {
+        "id": "131591",
+        "name": "Ogino",
+        "gender": "Mujer",
+        "tags": [
+          "ogino_(watamote)"
+        ],
+        "value": 1821
+      },
+      {
+        "id": "131593",
+        "name": "Akane Okada",
+        "gender": "Mujer",
+        "tags": [
+          "okada_akane"
+        ],
+        "value": 1684
+      },
+      {
+        "id": "131592",
+        "name": "Hatsushiba",
+        "gender": "Hombre",
+        "tags": [
+          "hatsushiba_(watamote)"
+        ],
+        "value": 1667
+      },
+      {
+        "id": "131589",
+        "name": "Yoshinori Kiyota",
+        "gender": "Hombre",
+        "tags": [
+          "kiyota_yoshinori"
+        ],
+        "value": 1660
+      },
+      {
+        "id": "243643",
+        "name": "Salaryman",
+        "gender": "Desconocido",
+        "tags": [
+          "salaryman_(watamote)"
+        ],
+        "value": 1727
+      }
+    ]
+  },
   "16782": {
     "name": "Kotonoha no Niwa",
     "tags": [
@@ -7842,6 +8629,194 @@
           "takayama_misa"
         ],
         "value": 1772
+      }
+    ]
+  },
+  "17729": {
+    "name": "Grisaia no Kajitsu",
+    "tags": [
+      "GNK"
+    ],
+    "characters": [
+      {
+        "id": "80891",
+        "name": "Yuuji Kazami",
+        "gender": "Hombre",
+        "tags": [
+          "kazami_yuuji"
+        ],
+        "value": 3660
+      },
+      {
+        "id": "88371",
+        "name": "Kazuki Kazami",
+        "gender": "Mujer",
+        "tags": [
+          "kazami_kazuki"
+        ],
+        "value": 3077
+      },
+      {
+        "id": "80899",
+        "name": "Amane Suou",
+        "gender": "Mujer",
+        "tags": [
+          "suou_amane"
+        ],
+        "value": 3121
+      },
+      {
+        "id": "80897",
+        "name": "Michiru Matsushima",
+        "gender": "Mujer",
+        "tags": [
+          "matsushima_michiru"
+        ],
+        "value": 3074
+      },
+      {
+        "id": "80257",
+        "name": "Yumiko Sakaki",
+        "gender": "Mujer",
+        "tags": [
+          "sakaki_yumiko"
+        ],
+        "value": 3045
+      },
+      {
+        "id": "80895",
+        "name": "Sachi Komine",
+        "gender": "Mujer",
+        "tags": [
+          "komine_sachi"
+        ],
+        "value": 2606
+      },
+      {
+        "id": "80893",
+        "name": "Makina Irisu",
+        "gender": "Mujer",
+        "tags": [
+          "irisu_makina"
+        ],
+        "value": 2552
+      },
+      {
+        "id": "132553",
+        "name": "Yuria Harudera",
+        "gender": "Mujer",
+        "tags": [
+          "harudera_yuria"
+        ],
+        "value": 2419
+      },
+      {
+        "id": "88521",
+        "name": "Chizuru Tachibana",
+        "gender": "Mujer",
+        "tags": [
+          "tachibana_chizuru_(grisaia)"
+        ],
+        "value": 1918
+      },
+      {
+        "id": "248875",
+        "name": "Chiaki Sakashita",
+        "gender": "Mujer",
+        "tags": [
+          "sakashita_chiaki"
+        ],
+        "value": 1767
+      },
+      {
+        "id": "191681",
+        "name": "Heath Oslo",
+        "gender": "Hombre",
+        "tags": [
+          "heath_oslo"
+        ],
+        "value": 1804
+      },
+      {
+        "id": "248879",
+        "name": "Minori Sakuma",
+        "gender": "Mujer",
+        "tags": [
+          "sakuma_minori"
+        ],
+        "value": 1796
+      },
+      {
+        "id": "248885",
+        "name": "Mifuyu Sakurai",
+        "gender": "Mujer",
+        "tags": [
+          "sakurai_mifuyu"
+        ],
+        "value": 1680
+      },
+      {
+        "id": "248825",
+        "name": "Kiyoka Irisu",
+        "gender": "Mujer",
+        "tags": [
+          "irisu_kiyoka"
+        ],
+        "value": 1793
+      },
+      {
+        "id": "248876",
+        "name": "Ritsu Koide",
+        "gender": "Mujer",
+        "tags": [
+          "koide_ritsu"
+        ],
+        "value": 1712
+      },
+      {
+        "id": "248881",
+        "name": "Megumi Komori",
+        "gender": "Mujer",
+        "tags": [
+          "komori_megumi"
+        ],
+        "value": 1622
+      },
+      {
+        "id": "248882",
+        "name": "Saaya Kaneda",
+        "gender": "Mujer",
+        "tags": [
+          "kaneda_saaya"
+        ],
+        "value": 1755
+      },
+      {
+        "id": "248883",
+        "name": "Haruna Ibuki",
+        "gender": "Mujer",
+        "tags": [
+          "ibuki_haruna"
+        ],
+        "value": 1793
+      },
+      {
+        "id": "248884",
+        "name": "Tamaki Hirooka",
+        "gender": "Mujer",
+        "tags": [
+          "hirooka_tamaki"
+        ],
+        "value": 1587
+      },
+      {
+        "id": "248832",
+        "name": "Operator 2",
+        "gender": "Desconocido",
+        "tags": [
+          "operator_21o"
+        ],
+        "value": 1530
       }
     ]
   },
@@ -8780,6 +9755,95 @@
       }
     ]
   },
+  "20602": {
+    "name": "Amagi Brilliant Park",
+    "tags": [
+      "ABP"
+    ],
+    "characters": [
+      {
+        "id": "87970",
+        "name": "Isuzu Sento",
+        "gender": "Mujer",
+        "tags": [
+          "sento_isuzu"
+        ],
+        "value": 4021
+      },
+      {
+        "id": "87971",
+        "name": "Seiya Kanie",
+        "gender": "Hombre",
+        "tags": [
+          "kanie_seiya"
+        ],
+        "value": 2987
+      },
+      {
+        "id": "88505",
+        "name": "Latifa Fleuranza",
+        "gender": "Mujer",
+        "tags": [
+          "latifa_fleuranza"
+        ],
+        "value": 2451
+      },
+      {
+        "id": "88512",
+        "name": "Salama",
+        "gender": "Mujer",
+        "tags": [
+          "salama_(amaburi)"
+        ],
+        "value": 2184
+      },
+      {
+        "id": "88509",
+        "name": "Muse",
+        "gender": "Mujer",
+        "tags": [
+          "muse_(amaburi)"
+        ],
+        "value": 2151
+      },
+      {
+        "id": "88507",
+        "name": "Macaron",
+        "gender": "Hombre",
+        "tags": [
+          "macaron_(amaburi)"
+        ],
+        "value": 2046
+      },
+      {
+        "id": "140631",
+        "name": "Eiko Adachi",
+        "gender": "Mujer",
+        "tags": [
+          "adachi_eiko"
+        ],
+        "value": 1847
+      },
+      {
+        "id": "140634",
+        "name": "Shiina Chuujou",
+        "gender": "Mujer",
+        "tags": [
+          "chuujou_shiina"
+        ],
+        "value": 1785
+      },
+      {
+        "id": "140633",
+        "name": "Biino Bandou",
+        "gender": "Mujer",
+        "tags": [
+          "bandou_biino"
+        ],
+        "value": 1858
+      }
+    ]
+  },
   "20623": {
     "name": "Kiseijuu: Sei no Kakuritsu",
     "tags": [
@@ -9170,6 +10234,68 @@
       }
     ]
   },
+  "20678": {
+    "name": "Shinmai Maou no Testament",
+    "tags": [
+      "SMNT"
+    ],
+    "characters": [
+      {
+        "id": "89158",
+        "name": "Mio Naruse",
+        "gender": "Mujer",
+        "tags": [
+          "naruse_mio"
+        ],
+        "value": 3363
+      },
+      {
+        "id": "89163",
+        "name": "Chisato Hasegawa",
+        "gender": "Mujer",
+        "tags": [
+          "hasegawa_chisato"
+        ],
+        "value": 3150
+      },
+      {
+        "id": "89159",
+        "name": "Yuki Nonaka",
+        "gender": "Mujer",
+        "tags": [
+          "nonaka_yuki"
+        ],
+        "value": 2961
+      },
+      {
+        "id": "89160",
+        "name": "Maria Naruse",
+        "gender": "Mujer",
+        "tags": [
+          "naruse_maria"
+        ],
+        "value": 2881
+      },
+      {
+        "id": "89157",
+        "name": "Basara Toujou",
+        "gender": "Hombre",
+        "tags": [
+          "toujou_basara"
+        ],
+        "value": 2626
+      },
+      {
+        "id": "89161",
+        "name": "Kurumi Nonaka",
+        "gender": "Mujer",
+        "tags": [
+          "nonaka_kurumi"
+        ],
+        "value": 2626
+      }
+    ]
+  },
   "20698": {
     "name": "Yahari Ore no Seishun Love Come wa Machigatteiru. Zoku",
     "tags": [
@@ -9193,6 +10319,112 @@
           "orimoto_kaori"
         ],
         "value": 1778
+      }
+    ]
+  },
+  "20722": {
+    "name": "Barakamon",
+    "tags": [
+      "BARAKA"
+    ],
+    "characters": [
+      {
+        "id": "31274",
+        "name": "Sei Handa",
+        "gender": "Hombre",
+        "tags": [
+          "handa_seishuu"
+        ],
+        "value": 3636
+      },
+      {
+        "id": "31273",
+        "name": "Naru Kotoishi",
+        "gender": "Mujer",
+        "tags": [
+          "kotoishi_naru"
+        ],
+        "value": 3489
+      },
+      {
+        "id": "88328",
+        "name": "Hiroshi Kido",
+        "gender": "Hombre",
+        "tags": [
+          "kido_hiroshi"
+        ],
+        "value": 2152
+      },
+      {
+        "id": "88327",
+        "name": "Tamako Arai",
+        "gender": "Mujer",
+        "tags": [
+          "arai_tamako"
+        ],
+        "value": 2304
+      },
+      {
+        "id": "88326",
+        "name": "Miwa Yamamura",
+        "gender": "Mujer",
+        "tags": [
+          "yamamura_miwa"
+        ],
+        "value": 2054
+      },
+      {
+        "id": "88329",
+        "name": "Hina Kubota",
+        "gender": "Mujer",
+        "tags": [
+          "kubota_hina"
+        ],
+        "value": 2160
+      },
+      {
+        "id": "88482",
+        "name": "Emi Handa",
+        "gender": "Mujer",
+        "tags": [
+          "handa_emi"
+        ],
+        "value": 1943
+      },
+      {
+        "id": "88722",
+        "name": "Takao Kawafuji",
+        "gender": "Hombre",
+        "tags": [
+          "kawafuji_takao"
+        ],
+        "value": 1988
+      }
+    ]
+  },
+  "20725": {
+    "name": "Kuroko no Basket 3rd SEASON",
+    "tags": [
+      "KNB3S"
+    ],
+    "characters": [
+      {
+        "id": "215048",
+        "name": "Chihiro Mayuzumi",
+        "gender": "Desconocido",
+        "tags": [
+          "mayuzumi_chihiro"
+        ],
+        "value": 1738
+      },
+      {
+        "id": "66811",
+        "name": "Reo Mibuchi",
+        "gender": "Desconocido",
+        "tags": [
+          "mibuchi_reo"
+        ],
+        "value": 1917
       }
     ]
   },
@@ -9580,6 +10812,23 @@
       }
     ]
   },
+  "20791": {
+    "name": "Fate/stay night [Heaven's Feel] I. presage flower",
+    "tags": [
+      "FSNHSF"
+    ],
+    "characters": [
+      {
+        "id": "53237",
+        "name": "Tatsuko Gakumazawa",
+        "gender": "Desconocido",
+        "tags": [
+          "gakumazawa_tatsuko"
+        ],
+        "value": 1844
+      }
+    ]
+  },
   "20792": {
     "name": "Fate/stay night: Unlimited Blade Works 2nd Season",
     "tags": [
@@ -9845,6 +11094,401 @@
       }
     ]
   },
+  "20912": {
+    "name": "Hibike! Euphonium",
+    "tags": [
+      "HE"
+    ],
+    "characters": [
+      {
+        "id": "88708",
+        "name": "Kumiko Oumae",
+        "gender": "Mujer",
+        "tags": [
+          "oumae_kumiko"
+        ],
+        "value": 5712
+      },
+      {
+        "id": "88710",
+        "name": "Reina Kousaka",
+        "gender": "Mujer",
+        "tags": [
+          "kousaka_reina"
+        ],
+        "value": 4441
+      },
+      {
+        "id": "88915",
+        "name": "Asuka Tanaka",
+        "gender": "Mujer",
+        "tags": [
+          "tanaka_asuka"
+        ],
+        "value": 4291
+      },
+      {
+        "id": "125960",
+        "name": "Mizore Yoroizuka",
+        "gender": "Mujer",
+        "tags": [
+          "yoroizuka_mizore"
+        ],
+        "value": 3715
+      },
+      {
+        "id": "88923",
+        "name": "Natsuki Nakagawa",
+        "gender": "Mujer",
+        "tags": [
+          "nakagawa_natsuki"
+        ],
+        "value": 3136
+      },
+      {
+        "id": "120724",
+        "name": "Nozomi Kasaki",
+        "gender": "Mujer",
+        "tags": [
+          "kasaki_nozomi"
+        ],
+        "value": 2842
+      },
+      {
+        "id": "88916",
+        "name": "Yuuko Yoshikawa",
+        "gender": "Mujer",
+        "tags": [
+          "yoshikawa_yuuko"
+        ],
+        "value": 2554
+      },
+      {
+        "id": "88707",
+        "name": "Hazuki Katou",
+        "gender": "Mujer",
+        "tags": [
+          "katou_hazuki"
+        ],
+        "value": 2589
+      },
+      {
+        "id": "88709",
+        "name": "Sapphire Kawashima",
+        "gender": "Mujer",
+        "tags": [
+          "kawashima_sapphire"
+        ],
+        "value": 2487
+      },
+      {
+        "id": "88918",
+        "name": "Noboru Taki",
+        "gender": "Hombre",
+        "tags": [
+          "taki_noboru"
+        ],
+        "value": 2500
+      },
+      {
+        "id": "88921",
+        "name": "Haruka Ogasawara",
+        "gender": "Mujer",
+        "tags": [
+          "ogasawara_haruka"
+        ],
+        "value": 2281
+      },
+      {
+        "id": "88922",
+        "name": "Kaori Nakaseko",
+        "gender": "Mujer",
+        "tags": [
+          "nakaseko_kaori"
+        ],
+        "value": 2230
+      },
+      {
+        "id": "88917",
+        "name": "Shuuichi Tsukamoto",
+        "gender": "Hombre",
+        "tags": [
+          "tsukamoto_shuuichi"
+        ],
+        "value": 2271
+      },
+      {
+        "id": "88920",
+        "name": "Mamiko Oumae",
+        "gender": "Mujer",
+        "tags": [
+          "oumae_mamiko"
+        ],
+        "value": 1926
+      },
+      {
+        "id": "88925",
+        "name": "Takuya Gotou",
+        "gender": "Hombre",
+        "tags": [
+          "gotou_takuya"
+        ],
+        "value": 1888
+      },
+      {
+        "id": "88919",
+        "name": "Aoi Saitou",
+        "gender": "Mujer",
+        "tags": [
+          "saitou_aoi"
+        ],
+        "value": 1982
+      },
+      {
+        "id": "88924",
+        "name": "Riko Nagase",
+        "gender": "Mujer",
+        "tags": [
+          "nagase_riko"
+        ],
+        "value": 1922
+      },
+      {
+        "id": "199711",
+        "name": "Azusa Sasaki",
+        "gender": "Mujer",
+        "tags": [
+          "sasaki_azusa"
+        ],
+        "value": 1801
+      },
+      {
+        "id": "301973",
+        "name": "Tsubame Kamaya",
+        "gender": "Mujer",
+        "tags": [
+          "kamaya_tsubame"
+        ],
+        "value": 1725
+      },
+      {
+        "id": "284220",
+        "name": "Masako Sakai",
+        "gender": "Mujer",
+        "tags": [
+          "sakai_masako"
+        ],
+        "value": 1744
+      },
+      {
+        "id": "161213",
+        "name": "Michie Matsumoto",
+        "gender": "Mujer",
+        "tags": [
+          "matsumoto_michie"
+        ],
+        "value": 1777
+      },
+      {
+        "id": "165569",
+        "name": "Tomoe Kabe",
+        "gender": "Mujer",
+        "tags": [
+          "kabe_tomoe"
+        ],
+        "value": 1857
+      },
+      {
+        "id": "140036",
+        "name": "Akiko Oumae",
+        "gender": "Mujer",
+        "tags": [
+          "oumae_akiko"
+        ],
+        "value": 1646
+      },
+      {
+        "id": "217803",
+        "name": "Michiyo Morimoto",
+        "gender": "Mujer",
+        "tags": [
+          "morimoto_michiyo"
+        ],
+        "value": 1813
+      },
+      {
+        "id": "339314",
+        "name": "Junna Inoue",
+        "gender": "Mujer",
+        "tags": [
+          "inoue_junna"
+        ],
+        "value": 1781
+      },
+      {
+        "id": "137549",
+        "name": "Lala Hitomi",
+        "gender": "Mujer",
+        "tags": [
+          "hitomi_lala"
+        ],
+        "value": 1809
+      },
+      {
+        "id": "327255",
+        "name": "Chieri Takahisa",
+        "gender": "Mujer",
+        "tags": [
+          "takahisa_chieri"
+        ],
+        "value": 1689
+      },
+      {
+        "id": "340149",
+        "name": "Raimu Okamoto",
+        "gender": "Mujer",
+        "tags": [
+          "okamoto_raimu"
+        ],
+        "value": 1802
+      },
+      {
+        "id": "340138",
+        "name": "Raina Kitamura",
+        "gender": "Mujer",
+        "tags": [
+          "kitamura_raina"
+        ],
+        "value": 1648
+      },
+      {
+        "id": "339271",
+        "name": "Hisae Takano",
+        "gender": "Mujer",
+        "tags": [
+          "takano_hisae"
+        ],
+        "value": 1504
+      },
+      {
+        "id": "339287",
+        "name": "Meiko Oda",
+        "gender": "Mujer",
+        "tags": [
+          "oda_meiko"
+        ],
+        "value": 1628
+      },
+      {
+        "id": "339294",
+        "name": "Chikao Takigawa",
+        "gender": "Hombre",
+        "tags": [
+          "takigawa_chikao"
+        ],
+        "value": 1630
+      },
+      {
+        "id": "339306",
+        "name": "Akiko Yoshizawa",
+        "gender": "Mujer",
+        "tags": [
+          "yoshizawa_akiko"
+        ],
+        "value": 1515
+      },
+      {
+        "id": "339312",
+        "name": "Sayaka Fukui",
+        "gender": "Mujer",
+        "tags": [
+          "fukui_sayaka"
+        ],
+        "value": 1687
+      },
+      {
+        "id": "340139",
+        "name": "Mikino Oka",
+        "gender": "Mujer",
+        "tags": [
+          "oka_mikino"
+        ],
+        "value": 1703
+      },
+      {
+        "id": "340140",
+        "name": "Yoriko Souga",
+        "gender": "Mujer",
+        "tags": [
+          "souga_yoriko"
+        ],
+        "value": 1667
+      },
+      {
+        "id": "340141",
+        "name": "Hirone Torizuka",
+        "gender": "Mujer",
+        "tags": [
+          "torizuka_hirone"
+        ],
+        "value": 1712
+      },
+      {
+        "id": "340144",
+        "name": "Shirabe Inoue",
+        "gender": "Mujer",
+        "tags": [
+          "inoue_shirabe"
+        ],
+        "value": 1738
+      },
+      {
+        "id": "340146",
+        "name": "Shinobu Morita",
+        "gender": "Mujer",
+        "tags": [
+          "morita_shinobu_(hibike!_euphonium)"
+        ],
+        "value": 1698
+      },
+      {
+        "id": "340193",
+        "name": "Hideri Noguchi",
+        "gender": "Hombre",
+        "tags": [
+          "noguchi_hideri"
+        ],
+        "value": 1582
+      },
+      {
+        "id": "340194",
+        "name": "Miyoko Oono",
+        "gender": "Mujer",
+        "tags": [
+          "oono_miyoko"
+        ],
+        "value": 1614
+      },
+      {
+        "id": "340196",
+        "name": "Mei Taura",
+        "gender": "Mujer",
+        "tags": [
+          "taura_mei"
+        ],
+        "value": 1610
+      },
+      {
+        "id": "340199",
+        "name": "Saki Kayama",
+        "gender": "Mujer",
+        "tags": [
+          "kayama_saki"
+        ],
+        "value": 1741
+      }
+    ]
+  },
   "20923": {
     "name": "Shokugeki no Souma",
     "tags": [
@@ -10038,6 +11682,41 @@
           "nona_(death_parade)"
         ],
         "value": 3500
+      }
+    ]
+  },
+  "20946": {
+    "name": "Ore Monogatari!!",
+    "tags": [
+      "OM"
+    ],
+    "characters": [
+      {
+        "id": "80757",
+        "name": "Takeo Gouda",
+        "gender": "Hombre",
+        "tags": [
+          "gouda_takeo"
+        ],
+        "value": 3274
+      },
+      {
+        "id": "87904",
+        "name": "Rinko Yamato",
+        "gender": "Mujer",
+        "tags": [
+          "yamato_rinko"
+        ],
+        "value": 3008
+      },
+      {
+        "id": "88882",
+        "name": "Makoto Sunakawa",
+        "gender": "Hombre",
+        "tags": [
+          "sunakawa_makoto"
+        ],
+        "value": 3035
       }
     ]
   },
@@ -10841,6 +12520,50 @@
       }
     ]
   },
+  "21131": {
+    "name": "Gakusen Toshi Asterisk",
+    "tags": [
+      "GTA"
+    ],
+    "characters": [
+      {
+        "id": "89059",
+        "name": "Kirin Toudou",
+        "gender": "Mujer",
+        "tags": [
+          "toudou_kirin"
+        ],
+        "value": 2697
+      },
+      {
+        "id": "89061",
+        "name": "Claudia Enfield",
+        "gender": "Mujer",
+        "tags": [
+          "claudia_enfield"
+        ],
+        "value": 2682
+      },
+      {
+        "id": "89060",
+        "name": "Saya Sasamiya",
+        "gender": "Mujer",
+        "tags": [
+          "sasamiya_saya"
+        ],
+        "value": 2552
+      },
+      {
+        "id": "89058",
+        "name": "Ayato Amagiri",
+        "gender": "Hombre",
+        "tags": [
+          "amagiri_ayato"
+        ],
+        "value": 2606
+      }
+    ]
+  },
   "21170": {
     "name": "Ansatsu Kyoushitsu 2nd Season",
     "tags": [
@@ -11176,6 +12899,50 @@
           "nakanishi_aya"
         ],
         "value": 1538
+      }
+    ]
+  },
+  "21290": {
+    "name": "Netoge no Yome wa Onnanoko ja Nai to Omotta?",
+    "tags": [
+      "NNYWOJ"
+    ],
+    "characters": [
+      {
+        "id": "89757",
+        "name": "Ako Tamaki",
+        "gender": "Mujer",
+        "tags": [
+          "tamaki_ako"
+        ],
+        "value": 3060
+      },
+      {
+        "id": "89758",
+        "name": "Akane Segawa",
+        "gender": "Mujer",
+        "tags": [
+          "segawa_akane"
+        ],
+        "value": 2263
+      },
+      {
+        "id": "89756",
+        "name": "Hideki Nishimura",
+        "gender": "Hombre",
+        "tags": [
+          "nishimura_hideki"
+        ],
+        "value": 2160
+      },
+      {
+        "id": "89760",
+        "name": "Nanako Akiyama",
+        "gender": "Mujer",
+        "tags": [
+          "akiyama_nanako"
+        ],
+        "value": 2056
       }
     ]
   },
@@ -12760,6 +14527,112 @@
       }
     ]
   },
+  "97832": {
+    "name": "citrus",
+    "tags": [
+      "CITRUS"
+    ],
+    "characters": [
+      {
+        "id": "83367",
+        "name": "Yuzu Aihara",
+        "gender": "Mujer",
+        "tags": [
+          "aihara_yuzu"
+        ],
+        "value": 3611
+      },
+      {
+        "id": "83209",
+        "name": "Mei Aihara",
+        "gender": "Mujer",
+        "tags": [
+          "aihara_mei"
+        ],
+        "value": 3466
+      },
+      {
+        "id": "83387",
+        "name": "Harumi Taniguchi",
+        "gender": "Mujer",
+        "tags": [
+          "taniguchi_harumi"
+        ],
+        "value": 2709
+      },
+      {
+        "id": "88667",
+        "name": "Matsuri Mizusawa",
+        "gender": "Mujer",
+        "tags": [
+          "mizusawa_matsuri"
+        ],
+        "value": 2593
+      },
+      {
+        "id": "88668",
+        "name": "Himeko Momokino",
+        "gender": "Mujer",
+        "tags": [
+          "momokino_himeko"
+        ],
+        "value": 1857
+      },
+      {
+        "id": "180722",
+        "name": "Nina Tachibana",
+        "gender": "Desconocido",
+        "tags": [
+          "tachibana_nina_(citrus)"
+        ],
+        "value": 1835
+      },
+      {
+        "id": "212201",
+        "name": "Ume Aihara",
+        "gender": "Desconocido",
+        "tags": [
+          "aihara_ume"
+        ],
+        "value": 1771
+      }
+    ]
+  },
+  "97863": {
+    "name": "Hajimete no Gal",
+    "tags": [
+      "HNG"
+    ],
+    "characters": [
+      {
+        "id": "121830",
+        "name": "Yukana Yame",
+        "gender": "Mujer",
+        "tags": [
+          "yame_yukana"
+        ],
+        "value": 3159
+      },
+      {
+        "id": "121833",
+        "name": "Ranko Honjou",
+        "gender": "Mujer",
+        "tags": [
+          "honjou_ranko"
+        ],
+        "value": 2496
+      },
+      {
+        "id": "121832",
+        "name": "Yui Kashii",
+        "gender": "Mujer",
+        "tags": [
+          "kashii_yui"
+        ],
+        "value": 2512
+      }
+    ]
+  },
   "97938": {
     "name": "BORUTO: NARUTO NEXT GENERATIONS",
     "tags": [
@@ -13114,6 +14987,32 @@
           "rifuta_imu"
         ],
         "value": 2011
+      }
+    ]
+  },
+  "98202": {
+    "name": "Tsuki ga Kirei",
+    "tags": [
+      "TGK"
+    ],
+    "characters": [
+      {
+        "id": "121810",
+        "name": "Akane Mizuno",
+        "gender": "Mujer",
+        "tags": [
+          "mizuno_akane"
+        ],
+        "value": 2985
+      },
+      {
+        "id": "121812",
+        "name": "Kotarou Azumi",
+        "gender": "Hombre",
+        "tags": [
+          "azumi_kotarou"
+        ],
+        "value": 2615
       }
     ]
   },
@@ -13617,6 +15516,122 @@
       }
     ]
   },
+  "98444": {
+    "name": "Yuru Camp△",
+    "tags": [
+      "YC"
+    ],
+    "characters": [
+      {
+        "id": "124586",
+        "name": "Rin Shima",
+        "gender": "Mujer",
+        "tags": [
+          "shima_rin"
+        ],
+        "value": 5398
+      },
+      {
+        "id": "124576",
+        "name": "Nadeshiko Kagamihara",
+        "gender": "Mujer",
+        "tags": [
+          "kagamihara_nadeshiko"
+        ],
+        "value": 4775
+      },
+      {
+        "id": "124577",
+        "name": "Aoi Inuyama",
+        "gender": "Mujer",
+        "tags": [
+          "inuyama_aoi"
+        ],
+        "value": 3378
+      },
+      {
+        "id": "124578",
+        "name": "Chiaki Oogaki",
+        "gender": "Mujer",
+        "tags": [
+          "oogaki_chiaki"
+        ],
+        "value": 2898
+      },
+      {
+        "id": "124579",
+        "name": "Ena Saitou",
+        "gender": "Mujer",
+        "tags": [
+          "saitou_ena"
+        ],
+        "value": 2880
+      },
+      {
+        "id": "125023",
+        "name": "Sakura Kagamihara",
+        "gender": "Mujer",
+        "tags": [
+          "kagamihara_sakura"
+        ],
+        "value": 2651
+      },
+      {
+        "id": "131523",
+        "name": "Minami Toba",
+        "gender": "Mujer",
+        "tags": [
+          "toba_minami"
+        ],
+        "value": 2333
+      },
+      {
+        "id": "240372",
+        "name": "Chikuwa",
+        "gender": "Hombre",
+        "tags": [
+          "chikuwa_(yurucamp)"
+        ],
+        "value": 2056
+      },
+      {
+        "id": "131524",
+        "name": "Hajime Shinshiro",
+        "gender": "Hombre",
+        "tags": [
+          "shinshiro_hajime"
+        ],
+        "value": 2089
+      },
+      {
+        "id": "125022",
+        "name": "Saki Shima",
+        "gender": "Mujer",
+        "tags": [
+          "shima_saki"
+        ],
+        "value": 1949
+      },
+      {
+        "id": "199467",
+        "name": "Akari Inuyama",
+        "gender": "Mujer",
+        "tags": [
+          "inuyama_akari"
+        ],
+        "value": 2084
+      },
+      {
+        "id": "131522",
+        "name": "Shizuka Kagamihara",
+        "gender": "Mujer",
+        "tags": [
+          "kagamihara_shizuka"
+        ],
+        "value": 1845
+      }
+    ]
+  },
   "98460": {
     "name": "DEVILMAN crybaby",
     "tags": [
@@ -13685,6 +15700,247 @@
           "psycho_jenny"
         ],
         "value": 2012
+      }
+    ]
+  },
+  "98491": {
+    "name": "Isekai wa Smartphone to Tomo ni.",
+    "tags": [
+      "IWSTTN"
+    ],
+    "characters": [
+      {
+        "id": "122734",
+        "name": "Yae Kokonoe",
+        "gender": "Mujer",
+        "tags": [
+          "kokonoe_yae"
+        ],
+        "value": 2496
+      },
+      {
+        "id": "122730",
+        "name": "Touya Mochizuki",
+        "gender": "Hombre",
+        "tags": [
+          "mochizuki_touya"
+        ],
+        "value": 2519
+      },
+      {
+        "id": "122732",
+        "name": "Elze Silhoueska",
+        "gender": "Mujer",
+        "tags": [
+          "elze_silhoueska"
+        ],
+        "value": 2395
+      },
+      {
+        "id": "122737",
+        "name": "Leen",
+        "gender": "Desconocido",
+        "tags": [
+          "leen_(isekai_wa_smartphone_to_tomo_ni.)"
+        ],
+        "value": 2331
+      },
+      {
+        "id": "228836",
+        "name": "Kansuke Yamamoto",
+        "gender": "Desconocido",
+        "tags": [
+          "yamamoto_kansuke_(sengoku_otome)"
+        ],
+        "value": 1718
+      }
+    ]
+  },
+  "98707": {
+    "name": "Houseki no Kuni",
+    "tags": [
+      "HNK"
+    ],
+    "characters": [
+      {
+        "id": "123384",
+        "name": "Shinsha",
+        "gender": "Desconocido",
+        "tags": [
+          "shinsha_(si_land)"
+        ],
+        "value": 3607
+      },
+      {
+        "id": "123390",
+        "name": "Diamond",
+        "gender": "Desconocido",
+        "tags": [
+          "diamond_(houseki_no_kuni)"
+        ],
+        "value": 3400
+      },
+      {
+        "id": "124485",
+        "name": "Padparadscha",
+        "gender": "Desconocido",
+        "tags": [
+          "padparadscha_(houseki_no_kuni)"
+        ],
+        "value": 2828
+      },
+      {
+        "id": "123399",
+        "name": "Rutile",
+        "gender": "Desconocido",
+        "tags": [
+          "rutile_(houseki_no_kuni)"
+        ],
+        "value": 2425
+      },
+      {
+        "id": "128723",
+        "name": "Ghost Quartz",
+        "gender": "Desconocido",
+        "tags": [
+          "ghost_quartz_(houseki_no_kuni)"
+        ],
+        "value": 2437
+      },
+      {
+        "id": "123400",
+        "name": "Yellow Diamond",
+        "gender": "Desconocido",
+        "tags": [
+          "yellow_diamond_(houseki_no_kuni)"
+        ],
+        "value": 2422
+      },
+      {
+        "id": "123386",
+        "name": "Alexandrite",
+        "gender": "Desconocido",
+        "tags": [
+          "alexandrite_(houseki_no_kuni)"
+        ],
+        "value": 2299
+      },
+      {
+        "id": "123391",
+        "name": "Euclase",
+        "gender": "Desconocido",
+        "tags": [
+          "euclase_(houseki_no_kuni)"
+        ],
+        "value": 2122
+      },
+      {
+        "id": "123393",
+        "name": "Jade",
+        "gender": "Desconocido",
+        "tags": [
+          "jade_(houseki_no_kuni)"
+        ],
+        "value": 2219
+      },
+      {
+        "id": "123397",
+        "name": "Obsidian",
+        "gender": "Desconocido",
+        "tags": [
+          "obsidian_(houseki_no_kuni)"
+        ],
+        "value": 1971
+      },
+      {
+        "id": "123398",
+        "name": "Red Beryl",
+        "gender": "Desconocido",
+        "tags": [
+          "red_beryl_(houseki_no_kuni)"
+        ],
+        "value": 1941
+      },
+      {
+        "id": "123401",
+        "name": "Zircon",
+        "gender": "Desconocido",
+        "tags": [
+          "zircon_(houseki_no_kuni)"
+        ],
+        "value": 1931
+      },
+      {
+        "id": "123388",
+        "name": "Benitoite",
+        "gender": "Desconocido",
+        "tags": [
+          "benitoite_(houseki_no_kuni)"
+        ],
+        "value": 2028
+      },
+      {
+        "id": "123395",
+        "name": "Morganite",
+        "gender": "Desconocido",
+        "tags": [
+          "morganite_(houseki_no_kuni)"
+        ],
+        "value": 1940
+      },
+      {
+        "id": "123392",
+        "name": "Goshenite",
+        "gender": "Desconocido",
+        "tags": [
+          "goshenite_(houseki_no_kuni)"
+        ],
+        "value": 2001
+      },
+      {
+        "id": "123995",
+        "name": "Watermelon Tourmaline",
+        "gender": "Desconocido",
+        "tags": [
+          "watermelon_tourmaline_(houseki_no_kuni)"
+        ],
+        "value": 2017
+      },
+      {
+        "id": "123396",
+        "name": "Neptunite",
+        "gender": "Desconocido",
+        "tags": [
+          "neptunite_(houseki_no_kuni)"
+        ],
+        "value": 1921
+      },
+      {
+        "id": "123996",
+        "name": "Sphene",
+        "gender": "Desconocido",
+        "tags": [
+          "sphene_(houseki_no_kuni)"
+        ],
+        "value": 1952
+      },
+      {
+        "id": "123997",
+        "name": "Peridot",
+        "gender": "Desconocido",
+        "tags": [
+          "peridot_(houseki_no_kuni)"
+        ],
+        "value": 1943
+      },
+      {
+        "id": "123994",
+        "name": "Hemimorphite",
+        "gender": "Desconocido",
+        "tags": [
+          "hemimorphite_(houseki_no_kuni)"
+        ],
+        "value": 1756
       }
     ]
   },
@@ -13836,6 +16092,23 @@
           "kobuchizawa_takako"
         ],
         "value": 1880
+      }
+    ]
+  },
+  "99457": {
+    "name": "Sayonara no Asa ni Yakusoku no Hana wo Kazarou",
+    "tags": [
+      "SNANYN"
+    ],
+    "characters": [
+      {
+        "id": "132267",
+        "name": "Maquia",
+        "gender": "Mujer",
+        "tags": [
+          "maquia_(sayoasa)"
+        ],
+        "value": 3233
       }
     ]
   },
@@ -13997,6 +16270,41 @@
       }
     ]
   },
+  "99749": {
+    "name": "FAIRY TAIL (2018)",
+    "tags": [
+      "FT2"
+    ],
+    "characters": [
+      {
+        "id": "129635",
+        "name": "Irene Belserion",
+        "gender": "Mujer",
+        "tags": [
+          "irene_belserion"
+        ],
+        "value": 2393
+      },
+      {
+        "id": "131116",
+        "name": "Dimaria Yesta",
+        "gender": "Mujer",
+        "tags": [
+          "dimaria_yesta"
+        ],
+        "value": 1974
+      },
+      {
+        "id": "128408",
+        "name": "Briar",
+        "gender": "Desconocido",
+        "tags": [
+          "briar_rose_(fairytale_police_hoe_department)"
+        ],
+        "value": 1859
+      }
+    ]
+  },
   "99750": {
     "name": "Kimi no Suizou wo Tabetai",
     "tags": [
@@ -14020,6 +16328,41 @@
           "shiga_haruki"
         ],
         "value": 3769
+      }
+    ]
+  },
+  "100077": {
+    "name": "Hinamatsuri",
+    "tags": [
+      "HINAMA"
+    ],
+    "characters": [
+      {
+        "id": "89230",
+        "name": "Hitomi Mishima",
+        "gender": "Desconocido",
+        "tags": [
+          "mishima_hitomi"
+        ],
+        "value": 3758
+      },
+      {
+        "id": "125362",
+        "name": "Anzu",
+        "gender": "Mujer",
+        "tags": [
+          "anzu_(hinamatsuri)"
+        ],
+        "value": 3509
+      },
+      {
+        "id": "89229",
+        "name": "Yoshifumi Nitta",
+        "gender": "Hombre",
+        "tags": [
+          "nitta_yoshifumi"
+        ],
+        "value": 2818
       }
     ]
   },
@@ -14278,6 +16621,32 @@
       }
     ]
   },
+  "100643": {
+    "name": "Made in Abyss: Fukaki Tamashii no Reimei",
+    "tags": [
+      "MIAFTN"
+    ],
+    "characters": [
+      {
+        "id": "199683",
+        "name": "Meinya",
+        "gender": "Desconocido",
+        "tags": [
+          "meinya_(made_in_abyss)"
+        ],
+        "value": 2350
+      },
+      {
+        "id": "189907",
+        "name": "Gueira",
+        "gender": "Hombre",
+        "tags": [
+          "gueira_(made_in_abyss)"
+        ],
+        "value": 1734
+      }
+    ]
+  },
   "100922": {
     "name": "Grand Blue",
     "tags": [
@@ -14393,6 +16762,50 @@
       }
     ]
   },
+  "101001": {
+    "name": "Asobi Asobase",
+    "tags": [
+      "AA"
+    ],
+    "characters": [
+      {
+        "id": "126452",
+        "name": "Hanako Honda",
+        "gender": "Mujer",
+        "tags": [
+          "honda_hanako"
+        ],
+        "value": 3576
+      },
+      {
+        "id": "126451",
+        "name": "Olivia",
+        "gender": "Mujer",
+        "tags": [
+          "olivia_(asobi_asobase)"
+        ],
+        "value": 3068
+      },
+      {
+        "id": "126453",
+        "name": "Kasumi Nomura",
+        "gender": "Mujer",
+        "tags": [
+          "nomura_kasumi"
+        ],
+        "value": 2798
+      },
+      {
+        "id": "133230",
+        "name": "Tsugumi Aozora",
+        "gender": "Desconocido",
+        "tags": [
+          "aozora_tsugumi"
+        ],
+        "value": 2200
+      }
+    ]
+  },
   "101004": {
     "name": "Isekai Maou to Shoukan Shoujo no Dorei Majutsu",
     "tags": [
@@ -14486,6 +16899,77 @@
           "allen_fromel"
         ],
         "value": 1941
+      }
+    ]
+  },
+  "101168": {
+    "name": "Plunderer",
+    "tags": [
+      "PLUNDE"
+    ],
+    "characters": [
+      {
+        "id": "141532",
+        "name": "Licht Bach",
+        "gender": "Desconocido",
+        "tags": [
+          "licht_bach"
+        ],
+        "value": 3108
+      },
+      {
+        "id": "144530",
+        "name": "Jail Murdoch",
+        "gender": "Desconocido",
+        "tags": [
+          "jail_murdoch"
+        ],
+        "value": 2495
+      },
+      {
+        "id": "144533",
+        "name": "Nana Bassler",
+        "gender": "Mujer",
+        "tags": [
+          "nana_bassler"
+        ],
+        "value": 2355
+      },
+      {
+        "id": "144531",
+        "name": "Lyne Mei",
+        "gender": "Desconocido",
+        "tags": [
+          "lyne_mei_(plunderer)"
+        ],
+        "value": 2474
+      },
+      {
+        "id": "153471",
+        "name": "Mizuka Sonohara",
+        "gender": "Mujer",
+        "tags": [
+          "sonohara_mizuka"
+        ],
+        "value": 2171
+      },
+      {
+        "id": "155611",
+        "name": "Schmelman Bach",
+        "gender": "Desconocido",
+        "tags": [
+          "schmelman_bach"
+        ],
+        "value": 1915
+      },
+      {
+        "id": "167956",
+        "name": "Saki Ichinose",
+        "gender": "Desconocido",
+        "tags": [
+          "ichinose_sakiko"
+        ],
+        "value": 1852
       }
     ]
   },
@@ -14975,6 +17459,157 @@
       }
     ]
   },
+  "103632": {
+    "name": "Kumo desu ga, Nani ka?",
+    "tags": [
+      "KDGNK"
+    ],
+    "characters": [
+      {
+        "id": "122124",
+        "name": "Kumoko",
+        "gender": "Mujer",
+        "tags": [
+          "kumoko_(kumo_desu_ga_nani_ka?)"
+        ],
+        "value": 4297
+      },
+      {
+        "id": "130477",
+        "name": "Ariel",
+        "gender": "Mujer",
+        "tags": [
+          "ariel_(kumo_desu_ga_nani_ka?)"
+        ],
+        "value": 2925
+      },
+      {
+        "id": "130482",
+        "name": "Sophia Keren",
+        "gender": "Mujer",
+        "tags": [
+          "sophia_keren_(kumo_desu_ga_nani_ka?)"
+        ],
+        "value": 2344
+      },
+      {
+        "id": "244205",
+        "name": "Ren Aikawa",
+        "gender": "Desconocido",
+        "tags": [
+          "aikawa_ren"
+        ],
+        "value": 1636
+      }
+    ]
+  },
+  "103871": {
+    "name": "Zombie Land Saga",
+    "tags": [
+      "ZLS"
+    ],
+    "characters": [
+      {
+        "id": "127538",
+        "name": "Saki Nikaidou",
+        "gender": "Mujer",
+        "tags": [
+          "nikaidou_saki"
+        ],
+        "value": 3543
+      },
+      {
+        "id": "127650",
+        "name": "Tae Yamada",
+        "gender": "Mujer",
+        "tags": [
+          "yamada_tae"
+        ],
+        "value": 3171
+      },
+      {
+        "id": "127540",
+        "name": "Sakura Minamoto",
+        "gender": "Mujer",
+        "tags": [
+          "minamoto_sakura"
+        ],
+        "value": 3221
+      },
+      {
+        "id": "127541",
+        "name": "Junko Konno",
+        "gender": "Mujer",
+        "tags": [
+          "konno_junko"
+        ],
+        "value": 2982
+      },
+      {
+        "id": "127651",
+        "name": "Yuugiri",
+        "gender": "Mujer",
+        "tags": [
+          "yuugiri_(zombie_land_saga)"
+        ],
+        "value": 2860
+      },
+      {
+        "id": "127652",
+        "name": "Lily Hoshikawa",
+        "gender": "Mujer",
+        "tags": [
+          "hoshikawa_lily"
+        ],
+        "value": 2865
+      },
+      {
+        "id": "127539",
+        "name": "Ai Mizuno",
+        "gender": "Mujer",
+        "tags": [
+          "mizuno_ai"
+        ],
+        "value": 2871
+      },
+      {
+        "id": "127649",
+        "name": "Romero",
+        "gender": "Hombre",
+        "tags": [
+          "romero_(zombie_land_saga)"
+        ],
+        "value": 2223
+      },
+      {
+        "id": "150563",
+        "name": "Maria  Amabuki",
+        "gender": "Mujer",
+        "tags": [
+          "amabuki_maria"
+        ],
+        "value": 1973
+      },
+      {
+        "id": "150562",
+        "name": "Takeo Gou",
+        "gender": "Hombre",
+        "tags": [
+          "gou_takeo"
+        ],
+        "value": 1780
+      },
+      {
+        "id": "132106",
+        "name": "Death Oji A",
+        "gender": "Hombre",
+        "tags": [
+          "death_alma"
+        ],
+        "value": 1947
+      }
+    ]
+  },
   "104276": {
     "name": "Boku no Hero Academia 4",
     "tags": [
@@ -15007,6 +17642,139 @@
           "haya_yuuyu"
         ],
         "value": 1704
+      }
+    ]
+  },
+  "104464": {
+    "name": "Ore wo Suki nano wa Omae dake ka yo",
+    "tags": [
+      "OWSNWO"
+    ],
+    "characters": [
+      {
+        "id": "138897",
+        "name": "Sumireko Sanshokuin",
+        "gender": "Mujer",
+        "tags": [
+          "sanshokuin_sumireko"
+        ],
+        "value": 3710
+      },
+      {
+        "id": "138900",
+        "name": "Amatsuyu Kisaragi",
+        "gender": "Hombre",
+        "tags": [
+          "kisaragi_amatsuyu"
+        ],
+        "value": 2794
+      },
+      {
+        "id": "138899",
+        "name": "Sakura Akino",
+        "gender": "Mujer",
+        "tags": [
+          "akino_sakura_(oresuki)"
+        ],
+        "value": 2647
+      },
+      {
+        "id": "152047",
+        "name": "Asaka Mayama",
+        "gender": "Mujer",
+        "tags": [
+          "mayama_asaka"
+        ],
+        "value": 2558
+      },
+      {
+        "id": "138898",
+        "name": "Aoi Hinata",
+        "gender": "Mujer",
+        "tags": [
+          "hinata_aoi"
+        ],
+        "value": 2377
+      }
+    ]
+  },
+  "104647": {
+    "name": "Otome Game no Hametsu Flag shika Nai Akuyaku Reijou ni Tensei shiteshimatta…",
+    "tags": [
+      "OGNHFS"
+    ],
+    "characters": [
+      {
+        "id": "129137",
+        "name": "Katarina Claes",
+        "gender": "Mujer",
+        "tags": [
+          "katarina_claes"
+        ],
+        "value": 3929
+      },
+      {
+        "id": "129136",
+        "name": "Alan Stuart",
+        "gender": "Hombre",
+        "tags": [
+          "alan_stuart"
+        ],
+        "value": 2845
+      },
+      {
+        "id": "129140",
+        "name": "Sophia Ascart",
+        "gender": "Mujer",
+        "tags": [
+          "sophia_ascart"
+        ],
+        "value": 2570
+      },
+      {
+        "id": "129138",
+        "name": "Nicol Ascart",
+        "gender": "Hombre",
+        "tags": [
+          "nicol_ascart"
+        ],
+        "value": 2484
+      },
+      {
+        "id": "129141",
+        "name": "Maria Campbell",
+        "gender": "Mujer",
+        "tags": [
+          "maria_campbell"
+        ],
+        "value": 2456
+      },
+      {
+        "id": "129135",
+        "name": "Keith Claes",
+        "gender": "Hombre",
+        "tags": [
+          "keith_claes"
+        ],
+        "value": 2453
+      },
+      {
+        "id": "129139",
+        "name": "Mary Hunt",
+        "gender": "Mujer",
+        "tags": [
+          "mary_hunt"
+        ],
+        "value": 2489
+      },
+      {
+        "id": "191066",
+        "name": "Atsuko Sasaki",
+        "gender": "Mujer",
+        "tags": [
+          "sasaki_atsuko_(hamefura)"
+        ],
+        "value": 2039
       }
     ]
   },
@@ -15408,6 +18176,41 @@
       }
     ]
   },
+  "107201": {
+    "name": "Kyokou Suiri",
+    "tags": [
+      "KS"
+    ],
+    "characters": [
+      {
+        "id": "125946",
+        "name": "Kotoko Iwanaga",
+        "gender": "Mujer",
+        "tags": [
+          "iwanaga_kotoko"
+        ],
+        "value": 3619
+      },
+      {
+        "id": "125947",
+        "name": "Kurou Sakuragawa",
+        "gender": "Hombre",
+        "tags": [
+          "sakuragawa_kurou"
+        ],
+        "value": 2487
+      },
+      {
+        "id": "148750",
+        "name": "Karin Nanase",
+        "gender": "Mujer",
+        "tags": [
+          "nanase_karin_(kyokou_suiri)"
+        ],
+        "value": 2146
+      }
+    ]
+  },
   "107660": {
     "name": "BEASTARS",
     "tags": [
@@ -15637,6 +18440,58 @@
           "dantalion_dali"
         ],
         "value": 1798
+      }
+    ]
+  },
+  "107717": {
+    "name": "Kobayashi-san Chi no Maidragon S",
+    "tags": [
+      "KSCNMS"
+    ],
+    "characters": [
+      {
+        "id": "236990",
+        "name": "Taketo Aida",
+        "gender": "Hombre",
+        "tags": [
+          "aida_taketo"
+        ],
+        "value": 2110
+      },
+      {
+        "id": "244896",
+        "name": "Kuramoto",
+        "gender": "Mujer",
+        "tags": [
+          "kuramoto_(maidragon)"
+        ],
+        "value": 1855
+      }
+    ]
+  },
+  "108241": {
+    "name": "Gleipnir",
+    "tags": [
+      "GLEIPN"
+    ],
+    "characters": [
+      {
+        "id": "145159",
+        "name": "Clair Aoki",
+        "gender": "Mujer",
+        "tags": [
+          "aoki_clair"
+        ],
+        "value": 3197
+      },
+      {
+        "id": "145157",
+        "name": "Shuichi Kagaya",
+        "gender": "Hombre",
+        "tags": [
+          "kagaya_shuichi"
+        ],
+        "value": 2502
       }
     ]
   },
@@ -16011,6 +18866,41 @@
       }
     ]
   },
+  "111322": {
+    "name": "Tate no Yuusha no Nariagari Season 3",
+    "tags": [
+      "TNYNNS"
+    ],
+    "characters": [
+      {
+        "id": "188514",
+        "name": "Fohl",
+        "gender": "Hombre",
+        "tags": [
+          "fohl_fayon_(tate_no_yuusha_no_nariagari)"
+        ],
+        "value": 2067
+      },
+      {
+        "id": "319406",
+        "name": "Ratotille Anthreya",
+        "gender": "Mujer",
+        "tags": [
+          "ratotille_anthreya_(tate_no_yuusha_no_nariagari)"
+        ],
+        "value": 1940
+      },
+      {
+        "id": "320659",
+        "name": "Wyndia",
+        "gender": "Mujer",
+        "tags": [
+          "wyndia_(tate_no_yuusha_no_nariagari)"
+        ],
+        "value": 1996
+      }
+    ]
+  },
   "112124": {
     "name": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III",
     "tags": [
@@ -16051,6 +18941,130 @@
           "eleonore_bianca"
         ],
         "value": 2375
+      }
+    ]
+  },
+  "112443": {
+    "name": "Jaku-Chara Tomozaki-kun",
+    "tags": [
+      "JCTK"
+    ],
+    "characters": [
+      {
+        "id": "136976",
+        "name": "Minami Nanami",
+        "gender": "Mujer",
+        "tags": [
+          "nanami_minami"
+        ],
+        "value": 3585
+      },
+      {
+        "id": "136977",
+        "name": "Aoi Hinami",
+        "gender": "Mujer",
+        "tags": [
+          "hinami_aoi"
+        ],
+        "value": 3139
+      },
+      {
+        "id": "136979",
+        "name": "Fuuka Kikuchi",
+        "gender": "Mujer",
+        "tags": [
+          "kikuchi_fuuka"
+        ],
+        "value": 2855
+      },
+      {
+        "id": "136978",
+        "name": "Fumiya Tomozaki",
+        "gender": "Hombre",
+        "tags": [
+          "tomozaki_fumiya"
+        ],
+        "value": 2748
+      },
+      {
+        "id": "161223",
+        "name": "Hanabi Natsubayashi",
+        "gender": "Mujer",
+        "tags": [
+          "natsubayashi_hanabi"
+        ],
+        "value": 2328
+      }
+    ]
+  },
+  "112608": {
+    "name": "Slime Taoshite 300-nen, Shiranai Uchi ni Level MAX ni Nattemashita",
+    "tags": [
+      "ST3NSU"
+    ],
+    "characters": [
+      {
+        "id": "135592",
+        "name": "Azusa Aizawa",
+        "gender": "Mujer",
+        "tags": [
+          "aizawa_azusa"
+        ],
+        "value": 3558
+      },
+      {
+        "id": "135593",
+        "name": "Laika",
+        "gender": "Mujer",
+        "tags": [
+          "laika_(slime_taoshite_300_nen)"
+        ],
+        "value": 2810
+      },
+      {
+        "id": "149085",
+        "name": "Flatorte",
+        "gender": "Mujer",
+        "tags": [
+          "flatorte_(slime_taoshite_300_nen)"
+        ],
+        "value": 2467
+      },
+      {
+        "id": "149086",
+        "name": "Falfa",
+        "gender": "Mujer",
+        "tags": [
+          "falfa_(slime_taoshite_300_nen)"
+        ],
+        "value": 2409
+      },
+      {
+        "id": "149087",
+        "name": "Shalsha",
+        "gender": "Mujer",
+        "tags": [
+          "shalsha_(slime_taoshite_300_nen)"
+        ],
+        "value": 2433
+      },
+      {
+        "id": "135594",
+        "name": "Halkara",
+        "gender": "Mujer",
+        "tags": [
+          "halkara_(slime_taoshite_300_nen)"
+        ],
+        "value": 2518
+      },
+      {
+        "id": "149084",
+        "name": "Rosalie",
+        "gender": "Mujer",
+        "tags": [
+          "rosalie_(slime_taoshite_300_nen)"
+        ],
+        "value": 2320
       }
     ]
   },
@@ -16129,6 +19143,101 @@
           "shishiou_mirai"
         ],
         "value": 1947
+      }
+    ]
+  },
+  "114043": {
+    "name": "Shokugeki no Souma: Gou no Sara",
+    "tags": [
+      "SNSGNS"
+    ],
+    "characters": [
+      {
+        "id": "183416",
+        "name": "Lanterby",
+        "gender": "Mujer",
+        "tags": [
+          "lanterby_(shokugeki_no_souma)"
+        ],
+        "value": 1952
+      }
+    ]
+  },
+  "114121": {
+    "name": "Xian Wang De Richang Shenghuo",
+    "tags": [
+      "XWDRS"
+    ],
+    "characters": [
+      {
+        "id": "219179",
+        "name": "Feng Xu",
+        "gender": "Hombre",
+        "tags": [
+          "feng_xun_(fuxi)_(dislyte)"
+        ],
+        "value": 1517
+      },
+      {
+        "id": "219204",
+        "name": "Bai Wuchang",
+        "gender": "Hombre",
+        "tags": [
+          "bai_wuchang"
+        ],
+        "value": 1619
+      },
+      {
+        "id": "282977",
+        "name": "Hao Li",
+        "gender": "Desconocido",
+        "tags": [
+          "li_hao"
+        ],
+        "value": 1607
+      }
+    ]
+  },
+  "114124": {
+    "name": "Yuukoku no Moriarty",
+    "tags": [
+      "YNM"
+    ],
+    "characters": [
+      {
+        "id": "151495",
+        "name": "Sherlock Holmes",
+        "gender": "Hombre",
+        "tags": [
+          "sherlock_holmes_(yuukoku_no_moriarty)"
+        ],
+        "value": 4244
+      },
+      {
+        "id": "151490",
+        "name": "Sebastian Moran",
+        "gender": "Desconocido",
+        "tags": [
+          "sebastian_moran"
+        ],
+        "value": 2993
+      }
+    ]
+  },
+  "114194": {
+    "name": "BEASTARS 2nd Season",
+    "tags": [
+      "B2S"
+    ],
+    "characters": [
+      {
+        "id": "157276",
+        "name": "Melon",
+        "gender": "Hombre",
+        "tags": [
+          "melon_(beastars)"
+        ],
+        "value": 2940
       }
     ]
   },
@@ -16278,6 +19387,49 @@
           "oniguma_(fumetsu_no_anata_e)"
         ],
         "value": 2005
+      }
+    ]
+  },
+  "114745": {
+    "name": "Made in Abyss: Retsujitsu no Ougonkyou",
+    "tags": [
+      "MIARNO"
+    ],
+    "characters": [
+      {
+        "id": "217774",
+        "name": "Moogie",
+        "gender": "Mujer",
+        "tags": [
+          "moogie_(made_in_abyss)"
+        ],
+        "value": 1987
+      }
+    ]
+  },
+  "114888": {
+    "name": "Fugou Keiji: Balance:UNLIMITED",
+    "tags": [
+      "FKBU"
+    ],
+    "characters": [
+      {
+        "id": "158386",
+        "name": "Daisuke Kanbe",
+        "gender": "Hombre",
+        "tags": [
+          "kanbe_daisuke"
+        ],
+        "value": 4997
+      },
+      {
+        "id": "158385",
+        "name": "Haru Katou",
+        "gender": "Hombre",
+        "tags": [
+          "katou_haru"
+        ],
+        "value": 3875
       }
     ]
   },
@@ -16463,6 +19615,23 @@
           "tachibana_wataru"
         ],
         "value": 1709
+      }
+    ]
+  },
+  "116566": {
+    "name": "Akudama Drive",
+    "tags": [
+      "AD"
+    ],
+    "characters": [
+      {
+        "id": "163012",
+        "name": "Hacker",
+        "gender": "Hombre",
+        "tags": [
+          "hacker_(akudama_drive)"
+        ],
+        "value": 2679
       }
     ]
   },
@@ -16733,6 +19902,41 @@
       }
     ]
   },
+  "117612": {
+    "name": "Genjitsu Shugi Yuusha no Oukoku Saikenki",
+    "tags": [
+      "GSYNOS"
+    ],
+    "characters": [
+      {
+        "id": "133336",
+        "name": "Liscia Elfrieden",
+        "gender": "Mujer",
+        "tags": [
+          "liscia_elfrieden"
+        ],
+        "value": 2862
+      },
+      {
+        "id": "133333",
+        "name": "Kazuya Souma",
+        "gender": "Hombre",
+        "tags": [
+          "souma_kazuya"
+        ],
+        "value": 2657
+      },
+      {
+        "id": "133334",
+        "name": "Aisha Udgard",
+        "gender": "Mujer",
+        "tags": [
+          "aisha_udgard"
+        ],
+        "value": 2541
+      }
+    ]
+  },
   "119661": {
     "name": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2",
     "tags": [
@@ -16952,6 +20156,23 @@
       }
     ]
   },
+  "125426": {
+    "name": "Gokushufudou",
+    "tags": [
+      "GOKUSH"
+    ],
+    "characters": [
+      {
+        "id": "131519",
+        "name": "Tatsu",
+        "gender": "Hombre",
+        "tags": [
+          "tatsu_(gokushufudou)"
+        ],
+        "value": 4616
+      }
+    ]
+  },
   "126403": {
     "name": "Shiguang Dailiren",
     "tags": [
@@ -17055,6 +20276,220 @@
           "ginger_york"
         ],
         "value": 1735
+      }
+    ]
+  },
+  "128547": {
+    "name": "Odd Taxi",
+    "tags": [
+      "OT"
+    ],
+    "characters": [
+      {
+        "id": "204522",
+        "name": "Hiroshi Odokawa",
+        "gender": "Hombre",
+        "tags": [
+          "odokawa_hiroshi"
+        ],
+        "value": 3628
+      },
+      {
+        "id": "204549",
+        "name": "Yano",
+        "gender": "Hombre",
+        "tags": [
+          "yano_(odd_taxi)"
+        ],
+        "value": 2420
+      },
+      {
+        "id": "204523",
+        "name": "Miho Shirakawa",
+        "gender": "Mujer",
+        "tags": [
+          "shirakawa_miho"
+        ],
+        "value": 2340
+      },
+      {
+        "id": "204540",
+        "name": "Dobu",
+        "gender": "Hombre",
+        "tags": [
+          "dobu_(odd_taxi)"
+        ],
+        "value": 2229
+      },
+      {
+        "id": "204525",
+        "name": "Eiji Kakihana",
+        "gender": "Hombre",
+        "tags": [
+          "kakihana_eiji"
+        ],
+        "value": 2179
+      },
+      {
+        "id": "204546",
+        "name": "Hajime Tanaka",
+        "gender": "Hombre",
+        "tags": [
+          "tanaka_hajime_(odd_taxi)"
+        ],
+        "value": 2199
+      },
+      {
+        "id": "204541",
+        "name": "Shun Imai",
+        "gender": "Hombre",
+        "tags": [
+          "imai_shun"
+        ],
+        "value": 2165
+      },
+      {
+        "id": "204526",
+        "name": "Rui Nikaidou",
+        "gender": "Mujer",
+        "tags": [
+          "nikaidou_rui"
+        ],
+        "value": 2018
+      },
+      {
+        "id": "204529",
+        "name": "Fuyuki Yamamoto",
+        "gender": "Hombre",
+        "tags": [
+          "yamamoto_fuyuki"
+        ],
+        "value": 1804
+      },
+      {
+        "id": "204527",
+        "name": "Shiho Ichimura",
+        "gender": "Mujer",
+        "tags": [
+          "ichimura_shiho"
+        ],
+        "value": 1960
+      },
+      {
+        "id": "204528",
+        "name": "Yuki Mitsuya",
+        "gender": "Mujer",
+        "tags": [
+          "mitsuya_yuki"
+        ],
+        "value": 1875
+      },
+      {
+        "id": "204550",
+        "name": "Sekiguchi",
+        "gender": "Hombre",
+        "tags": [
+          "sekiguchi_(odd_taxi)"
+        ],
+        "value": 1955
+      },
+      {
+        "id": "291823",
+        "name": "Sakura Wadagaki",
+        "gender": "Mujer",
+        "tags": [
+          "wadagaki_sakura"
+        ],
+        "value": 1851
+      },
+      {
+        "id": "204536",
+        "name": "Taichi Kabasawa",
+        "gender": "Hombre",
+        "tags": [
+          "kabasawa_taichi"
+        ],
+        "value": 1677
+      },
+      {
+        "id": "204552",
+        "name": "Satoshi Nagashima",
+        "gender": "Hombre",
+        "tags": [
+          "nagashima_satoshi"
+        ],
+        "value": 1583
+      }
+    ]
+  },
+  "128705": {
+    "name": "Blue Period",
+    "tags": [
+      "BP"
+    ],
+    "characters": [
+      {
+        "id": "144674",
+        "name": "Yatora Yaguchi",
+        "gender": "Hombre",
+        "tags": [
+          "yaguchi_yatora"
+        ],
+        "value": 5556
+      },
+      {
+        "id": "150417",
+        "name": "Ryuuji Ayukawa",
+        "gender": "Desconocido",
+        "tags": [
+          "ayukawa_ryuuji"
+        ],
+        "value": 4100
+      },
+      {
+        "id": "194201",
+        "name": "Maki Kuwana",
+        "gender": "Mujer",
+        "tags": [
+          "kuwana_maki"
+        ],
+        "value": 3474
+      },
+      {
+        "id": "157118",
+        "name": "Yotasuke Takahashi",
+        "gender": "Hombre",
+        "tags": [
+          "takahashi_yotasuke"
+        ],
+        "value": 3309
+      },
+      {
+        "id": "194203",
+        "name": "Haruka Hashida",
+        "gender": "Hombre",
+        "tags": [
+          "hashida_haruka"
+        ],
+        "value": 3174
+      },
+      {
+        "id": "157117",
+        "name": "Maru Mori",
+        "gender": "Mujer",
+        "tags": [
+          "mori_maru"
+        ],
+        "value": 2694
+      },
+      {
+        "id": "204351",
+        "name": "Kinemi Miki",
+        "gender": "Mujer",
+        "tags": [
+          "miki_kinemi"
+        ],
+        "value": 2153
       }
     ]
   },
@@ -17197,6 +20632,50 @@
           "noin_(nippon_ichi_no_koukousei_majutsushi_isekai_dorei_shoujo_wo_morau)"
         ],
         "value": 1861
+      }
+    ]
+  },
+  "131083": {
+    "name": "Mieruko-chan",
+    "tags": [
+      "MC"
+    ],
+    "characters": [
+      {
+        "id": "139631",
+        "name": "Miko Yotsuya",
+        "gender": "Mujer",
+        "tags": [
+          "yotsuya_miko"
+        ],
+        "value": 4450
+      },
+      {
+        "id": "139632",
+        "name": "Hana Yurikawa",
+        "gender": "Mujer",
+        "tags": [
+          "yurikawa_hana"
+        ],
+        "value": 2657
+      },
+      {
+        "id": "199026",
+        "name": "Kyousuke Yotsuya",
+        "gender": "Hombre",
+        "tags": [
+          "yotsuya_kyousuke"
+        ],
+        "value": 1924
+      },
+      {
+        "id": "258652",
+        "name": "Ogawa",
+        "gender": "Mujer",
+        "tags": [
+          "ogawa_yui_(girlfriend_(kari))"
+        ],
+        "value": 1653
       }
     ]
   },
@@ -17880,6 +21359,41 @@
       }
     ]
   },
+  "142853": {
+    "name": "Tokyo Revengers: Seiya Kessen-hen",
+    "tags": [
+      "TRSKH"
+    ],
+    "characters": [
+      {
+        "id": "233807",
+        "name": "Shion Madarame",
+        "gender": "Hombre",
+        "tags": [
+          "madarame_shion"
+        ],
+        "value": 2012
+      },
+      {
+        "id": "272864",
+        "name": "Luna Mitsuya",
+        "gender": "Mujer",
+        "tags": [
+          "mitsuya_luna"
+        ],
+        "value": 1706
+      },
+      {
+        "id": "170481",
+        "name": "Kanji Mochizuki",
+        "gender": "Desconocido",
+        "tags": [
+          "mochizuki_kanji"
+        ],
+        "value": 1659
+      }
+    ]
+  },
   "142984": {
     "name": "Komi-san wa, Komyushou desu. 2",
     "tags": [
@@ -18151,6 +21665,41 @@
           "tenshu_(isekai_shokudou)"
         ],
         "value": 1701
+      }
+    ]
+  },
+  "147103": {
+    "name": "Watashi no Shiawase na Kekkon",
+    "tags": [
+      "WNSNK"
+    ],
+    "characters": [
+      {
+        "id": "181965",
+        "name": "Miyo Saimori",
+        "gender": "Mujer",
+        "tags": [
+          "saimori_miyo"
+        ],
+        "value": 3552
+      },
+      {
+        "id": "181964",
+        "name": "Kiyoka Kudou",
+        "gender": "Hombre",
+        "tags": [
+          "kudou_kiyoka"
+        ],
+        "value": 3286
+      },
+      {
+        "id": "312290",
+        "name": "Hazuki Kudou",
+        "gender": "Mujer",
+        "tags": [
+          "kudou_hazuki"
+        ],
+        "value": 2115
       }
     ]
   },
@@ -18671,6 +22220,122 @@
       }
     ]
   },
+  "153152": {
+    "name": "Boku no Kokoro no Yabai Yatsu",
+    "tags": [
+      "BNKNYY"
+    ],
+    "characters": [
+      {
+        "id": "174190",
+        "name": "Anna Yamada",
+        "gender": "Mujer",
+        "tags": [
+          "yamada_anna"
+        ],
+        "value": 4649
+      },
+      {
+        "id": "174191",
+        "name": "Kyoutarou Ichikawa",
+        "gender": "Hombre",
+        "tags": [
+          "ichikawa_kyoutarou"
+        ],
+        "value": 3809
+      },
+      {
+        "id": "193218",
+        "name": "Kana Ichikawa",
+        "gender": "Mujer",
+        "tags": [
+          "ichikawa_kana"
+        ],
+        "value": 2823
+      },
+      {
+        "id": "207168",
+        "name": "Moeko Sekine",
+        "gender": "Mujer",
+        "tags": [
+          "sekine_moeko"
+        ],
+        "value": 2635
+      },
+      {
+        "id": "297344",
+        "name": "Shou Adachi",
+        "gender": "Hombre",
+        "tags": [
+          "adachi_shou"
+        ],
+        "value": 2224
+      },
+      {
+        "id": "202927",
+        "name": "Chihiro Kobayashi",
+        "gender": "Mujer",
+        "tags": [
+          "kobayashi_chihiro_(bokuyaba)"
+        ],
+        "value": 2060
+      },
+      {
+        "id": "244631",
+        "name": "Serina Yoshida",
+        "gender": "Mujer",
+        "tags": [
+          "yoshida_serina"
+        ],
+        "value": 2008
+      },
+      {
+        "id": "306752",
+        "name": "Sanae Yamada",
+        "gender": "Mujer",
+        "tags": [
+          "yamada_sanae_(bokuyaba)"
+        ],
+        "value": 2146
+      },
+      {
+        "id": "297347",
+        "name": "Honoka Hara",
+        "gender": "Mujer",
+        "tags": [
+          "hara_honoka"
+        ],
+        "value": 2101
+      },
+      {
+        "id": "297345",
+        "name": "Kenta Kanzaki",
+        "gender": "Hombre",
+        "tags": [
+          "kanzaki_kenta"
+        ],
+        "value": 1902
+      },
+      {
+        "id": "306749",
+        "name": "Haruya Nanjou",
+        "gender": "Hombre",
+        "tags": [
+          "nanjou_haruya"
+        ],
+        "value": 1727
+      },
+      {
+        "id": "297346",
+        "name": "Chikara Oota",
+        "gender": "Hombre",
+        "tags": [
+          "oota_chikara"
+        ],
+        "value": 1807
+      }
+    ]
+  },
   "153288": {
     "name": "Kaijuu 8-gou",
     "tags": [
@@ -18802,6 +22467,94 @@
           "operator_c_(decadence)"
         ],
         "value": 1602
+      }
+    ]
+  },
+  "153800": {
+    "name": "One Punch Man 3",
+    "tags": [
+      "OPM3"
+    ],
+    "characters": [
+      {
+        "id": "377669",
+        "name": "Noria",
+        "gender": "Mujer",
+        "tags": [
+          "noria_(one-punch_man)"
+        ],
+        "value": 1591
+      },
+      {
+        "id": "379037",
+        "name": "Ikkaku",
+        "gender": "Desconocido",
+        "tags": [
+          "ikkaku_(one_piece)"
+        ],
+        "value": 1727
+      }
+    ]
+  },
+  "153845": {
+    "name": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru: Level Up wa Jinsei wo Kaeta",
+    "tags": [
+      "IDCSWT"
+    ],
+    "characters": [
+      {
+        "id": "192862",
+        "name": "Kaori Houjou",
+        "gender": "Mujer",
+        "tags": [
+          "houjou_kaori"
+        ],
+        "value": 2598
+      },
+      {
+        "id": "192858",
+        "name": "Kaede Kazama",
+        "gender": "Desconocido",
+        "tags": [
+          "kazama_kaede"
+        ],
+        "value": 2385
+      },
+      {
+        "id": "308264",
+        "name": "Night",
+        "gender": "Desconocido",
+        "tags": [
+          "night_seeker_(sekaiju)"
+        ],
+        "value": 2055
+      },
+      {
+        "id": "303340",
+        "name": "Kurosawa",
+        "gender": "Hombre",
+        "tags": [
+          "kurosawa_dia_(dengeki_g's_poster_swimsuit)"
+        ],
+        "value": 1784
+      },
+      {
+        "id": "303342",
+        "name": "Hikaru",
+        "gender": "Desconocido",
+        "tags": [
+          "hikaru_(angelic_layer)"
+        ],
+        "value": 1732
+      },
+      {
+        "id": "303442",
+        "name": "Head",
+        "gender": "Hombre",
+        "tags": [
+          "head_bringer_(armored_core_vi)"
+        ],
+        "value": 1689
       }
     ]
   },
@@ -18968,6 +22721,68 @@
           "agent_morris"
         ],
         "value": 1632
+      }
+    ]
+  },
+  "159322": {
+    "name": "BLEACH: Sennen Kessen-hen - Ketsubetsu-tan",
+    "tags": [
+      "BSKHKT"
+    ],
+    "characters": [
+      {
+        "id": "145160",
+        "name": "Giselle Gewelle",
+        "gender": "Desconocido",
+        "tags": [
+          "giselle_gewelle"
+        ],
+        "value": 2430
+      },
+      {
+        "id": "239945",
+        "name": "Liltotto Lamperd",
+        "gender": "Mujer",
+        "tags": [
+          "liltotto_lamperd"
+        ],
+        "value": 1993
+      },
+      {
+        "id": "135187",
+        "name": "Gerard Valkyrie",
+        "gender": "Hombre",
+        "tags": [
+          "gerard_valkyrie"
+        ],
+        "value": 1802
+      },
+      {
+        "id": "87079",
+        "name": "Cang Du",
+        "gender": "Hombre",
+        "tags": [
+          "cang_du"
+        ],
+        "value": 1767
+      },
+      {
+        "id": "315730",
+        "name": "Yuushirou Shihouin",
+        "gender": "Hombre",
+        "tags": [
+          "shihouin_yuushirou"
+        ],
+        "value": 1806
+      },
+      {
+        "id": "306549",
+        "name": "Nianzol Weizol",
+        "gender": "Hombre",
+        "tags": [
+          "nianzol_weizol"
+        ],
+        "value": 1678
       }
     ]
   },
@@ -19378,6 +23193,23 @@
       }
     ]
   },
+  "163146": {
+    "name": "Blue Lock VS. U-20 JAPAN",
+    "tags": [
+      "BLVU2J"
+    ],
+    "characters": [
+      {
+        "id": "338752",
+        "name": "Shuuto Sendou",
+        "gender": "Hombre",
+        "tags": [
+          "sendou_shuuto"
+        ],
+        "value": 1832
+      }
+    ]
+  },
   "163270": {
     "name": "WIND BREAKER",
     "tags": [
@@ -19615,6 +23447,41 @@
           "max_land"
         ],
         "value": 1810
+      }
+    ]
+  },
+  "166794": {
+    "name": "Yubisaki to Renren",
+    "tags": [
+      "YTR"
+    ],
+    "characters": [
+      {
+        "id": "179809",
+        "name": "Yuki Itose",
+        "gender": "Mujer",
+        "tags": [
+          "itose_yuki"
+        ],
+        "value": 4202
+      },
+      {
+        "id": "179810",
+        "name": "Itsuomi Nagi",
+        "gender": "Hombre",
+        "tags": [
+          "itsuomi_nagi"
+        ],
+        "value": 4119
+      },
+      {
+        "id": "67239",
+        "name": "Suiren Shibazeki",
+        "gender": "Mujer",
+        "tags": [
+          "shibazeki_suiren"
+        ],
+        "value": 2141
       }
     ]
   },
@@ -19917,6 +23784,59 @@
       }
     ]
   },
+  "177689": {
+    "name": "Hikaru ga Shinda Natsu",
+    "tags": [
+      "HGSN"
+    ],
+    "characters": [
+      {
+        "id": "281109",
+        "name": "Yoshiki Tsujinaka",
+        "gender": "Hombre",
+        "tags": [
+          "tsujinaka_yoshiki"
+        ],
+        "value": 3883
+      },
+      {
+        "id": "281110",
+        "name": "Hikaru Indou",
+        "gender": "Hombre",
+        "tags": [
+          "indou_hikaru"
+        ],
+        "value": 3934
+      },
+      {
+        "id": "359202",
+        "name": "Asako Yamagishi",
+        "gender": "Mujer",
+        "tags": [
+          "yamagishi_asako"
+        ],
+        "value": 2402
+      },
+      {
+        "id": "365938",
+        "name": "Yuuta Maki",
+        "gender": "Hombre",
+        "tags": [
+          "maki_yuuta"
+        ],
+        "value": 1942
+      },
+      {
+        "id": "369902",
+        "name": "Yuki Indou",
+        "gender": "Mujer",
+        "tags": [
+          "indou_yukine"
+        ],
+        "value": 1659
+      }
+    ]
+  },
   "177709": {
     "name": "SAKAMOTO DAYS",
     "tags": [
@@ -20058,6 +23978,59 @@
       }
     ]
   },
+  "182205": {
+    "name": "Tensei Shitara Slime Datta Ken 4th Season Part 1 & 2",
+    "tags": [
+      "TSSDK4"
+    ],
+    "characters": [
+      {
+        "id": "131039",
+        "name": "Testarossa",
+        "gender": "Mujer",
+        "tags": [
+          "testarossa_(tensura)"
+        ],
+        "value": 2438
+      },
+      {
+        "id": "131045",
+        "name": "Ultima",
+        "gender": "Mujer",
+        "tags": [
+          "ultima_(tensura)"
+        ],
+        "value": 2372
+      },
+      {
+        "id": "131032",
+        "name": "Carrera",
+        "gender": "Mujer",
+        "tags": [
+          "carrera_(tensura)"
+        ],
+        "value": 2459
+      },
+      {
+        "id": "222035",
+        "name": "Moss",
+        "gender": "Hombre",
+        "tags": [
+          "moss_(tensura)"
+        ],
+        "value": 1866
+      },
+      {
+        "id": "198043",
+        "name": "Gaia",
+        "gender": "Mujer",
+        "tags": [
+          "gaia_(artemis_gothic_dress)_(ff14)"
+        ],
+        "value": 1615
+      }
+    ]
+  },
   "182255": {
     "name": "Sousou no Frieren 2nd Season",
     "tags": [
@@ -20093,6 +24066,67 @@
       }
     ]
   },
+  "182896": {
+    "name": "Boku no Hero Academia FINAL SEASON",
+    "tags": [
+      "BNHAFS"
+    ],
+    "characters": [
+      {
+        "id": "208853",
+        "name": "Satsuki Asui",
+        "gender": "Desconocido",
+        "tags": [
+          "asui_satsuki"
+        ],
+        "value": 1528
+      }
+    ]
+  },
+  "185407": {
+    "name": "Takopii no Genzai",
+    "tags": [
+      "TNG"
+    ],
+    "characters": [
+      {
+        "id": "266369",
+        "name": "Shizuka Kuze",
+        "gender": "Mujer",
+        "tags": [
+          "kuze_shizuka"
+        ],
+        "value": 2994
+      },
+      {
+        "id": "266370",
+        "name": "Marina Kirarazaka",
+        "gender": "Mujer",
+        "tags": [
+          "kirarazaka_marina"
+        ],
+        "value": 2931
+      },
+      {
+        "id": "266371",
+        "name": "Naoki Azuma",
+        "gender": "Hombre",
+        "tags": [
+          "azuma_naoki"
+        ],
+        "value": 2843
+      },
+      {
+        "id": "269156",
+        "name": "Chappy",
+        "gender": "Desconocido",
+        "tags": [
+          "chappy_(takopii_no_genzai)"
+        ],
+        "value": 2123
+      }
+    ]
+  },
   "185660": {
     "name": "Dandadan 2nd Season",
     "tags": [
@@ -20125,6 +24159,183 @@
           "tsuchinoko_(dandadan)"
         ],
         "value": 1632
+      }
+    ]
+  },
+  "189046": {
+    "name": "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season",
+    "tags": [
+      "RZKHIS"
+    ],
+    "characters": [
+      {
+        "id": "201311",
+        "name": "Reid Astrea",
+        "gender": "Desconocido",
+        "tags": [
+          "reid_astrea"
+        ],
+        "value": 2146
+      },
+      {
+        "id": "313108",
+        "name": "Eridna",
+        "gender": "Mujer",
+        "tags": [
+          "eridna_(re:zero)"
+        ],
+        "value": 1935
+      },
+      {
+        "id": "202774",
+        "name": "Volcanica",
+        "gender": "Desconocido",
+        "tags": [
+          "volcanica_(re:zero)"
+        ],
+        "value": 1862
+      }
+    ]
+  },
+  "195600": {
+    "name": "Yomi no Tsugai",
+    "tags": [
+      "YNT"
+    ],
+    "characters": [
+      {
+        "id": "270811",
+        "name": "Yuru",
+        "gender": "Hombre",
+        "tags": [
+          "yuru_(yomi_no_tsugai)"
+        ],
+        "value": 2477
+      },
+      {
+        "id": "270810",
+        "name": "Asa",
+        "gender": "Mujer",
+        "tags": [
+          "asa_(yomi_no_tsugai)"
+        ],
+        "value": 2617
+      },
+      {
+        "id": "334313",
+        "name": "Ryuu Tadera",
+        "gender": "Hombre",
+        "tags": [
+          "tadera_ryuu"
+        ],
+        "value": 2274
+      },
+      {
+        "id": "334316",
+        "name": "Hana Danno",
+        "gender": "Mujer",
+        "tags": [
+          "danno_hana"
+        ],
+        "value": 2076
+      },
+      {
+        "id": "321814",
+        "name": "Jin Kagemori",
+        "gender": "Hombre",
+        "tags": [
+          "kagemori_jin"
+        ],
+        "value": 2128
+      },
+      {
+        "id": "324639",
+        "name": "Ivan Yosano",
+        "gender": "Hombre",
+        "tags": [
+          "yosano_ivan"
+        ],
+        "value": 2039
+      },
+      {
+        "id": "334315",
+        "name": "Asuma Kagemori",
+        "gender": "Hombre",
+        "tags": [
+          "kagemori_asuma"
+        ],
+        "value": 1802
+      },
+      {
+        "id": "394436",
+        "name": "Gabriel",
+        "gender": "Desconocido",
+        "tags": [
+          "gabriel_(yomi_no_tsugai)"
+        ],
+        "value": 1808
+      },
+      {
+        "id": "398959",
+        "name": "Hikaru Kagemori",
+        "gender": "Hombre",
+        "tags": [
+          "kagemori_hikaru"
+        ],
+        "value": 1739
+      },
+      {
+        "id": "398213",
+        "name": "Kenichi Hamura",
+        "gender": "Hombre",
+        "tags": [
+          "hamura_kenichi"
+        ],
+        "value": 1649
+      }
+    ]
+  },
+  "196187": {
+    "name": "Super no Ura de Yani Suu Futari",
+    "tags": [
+      "SNUDYS"
+    ],
+    "characters": [
+      {
+        "id": "307811",
+        "name": "Gotou",
+        "gender": "Mujer",
+        "tags": [
+          "gotou_matabei_(hyakka_ryouran)"
+        ],
+        "value": 2466
+      },
+      {
+        "id": "315451",
+        "name": "Obata",
+        "gender": "Hombre",
+        "tags": [
+          "obata_(super_no_ura_de_yani_suu_futari)"
+        ],
+        "value": 2048
+      },
+      {
+        "id": "315452",
+        "name": "Oono",
+        "gender": "Mujer",
+        "tags": [
+          "oono_(super_no_ura_de_yani_suu_futari)"
+        ],
+        "value": 1915
+      },
+      {
+        "id": "315453",
+        "name": "Maezawa",
+        "gender": "Mujer",
+        "tags": [
+          "maezawa_haruka_(ichiyou_moka)"
+        ],
+        "value": 1998
       }
     ]
   },
@@ -39777,6 +43988,33 @@
           "yuuki_rito"
         ],
         "value": 4697
+      },
+      {
+        "id": "7807",
+        "name": "Peke",
+        "gender": "Desconocido",
+        "tags": [
+          "peke_(to_love-ru)"
+        ],
+        "value": 1846
+      },
+      {
+        "id": "24804",
+        "name": "Aya Fujisaki",
+        "gender": "Mujer",
+        "tags": [
+          "fujisaki_aya_(to_love-ru)"
+        ],
+        "value": 1850
+      },
+      {
+        "id": "18835",
+        "name": "Principal",
+        "gender": "Desconocido",
+        "tags": [
+          "principal_(to_love-ru)"
+        ],
+        "value": 1777
       }
     ]
   },
@@ -44100,6 +48338,15 @@
           "uzaki_yanagi"
         ],
         "value": 4379
+      },
+      {
+        "id": "326535",
+        "name": "Miho Miho",
+        "gender": "Mujer",
+        "tags": [
+          "miho_miho"
+        ],
+        "value": 1540
       }
     ]
   },
@@ -49173,6 +53420,15 @@
           "estelle_(majo_no_tabitabi)"
         ],
         "value": 1885
+      },
+      {
+        "id": "149042",
+        "name": "Fran",
+        "gender": "Mujer",
+        "tags": [
+          "fran_(majo_no_tabitabi)"
+        ],
+        "value": 2629
       }
     ]
   },
@@ -53200,6 +57456,15 @@
           "tsugumi_seishirou"
         ],
         "value": 6977
+      },
+      {
+        "id": "84917",
+        "name": "Paula McCoy",
+        "gender": "Mujer",
+        "tags": [
+          "paula_mccoy"
+        ],
+        "value": 1993
       }
     ]
   },
@@ -57130,6 +61395,96 @@
           "shiraishi_yoshitake"
         ],
         "value": 4900
+      },
+      {
+        "id": "125422",
+        "name": "Toshizou Hijikata",
+        "gender": "Hombre",
+        "tags": [
+          "hijikata_toshizou_(golden_kamuy)"
+        ],
+        "value": 2626
+      },
+      {
+        "id": "131136",
+        "name": "Hajime Tsukishima",
+        "gender": "Hombre",
+        "tags": [
+          "tsukishima_hajime"
+        ],
+        "value": 2513
+      },
+      {
+        "id": "125443",
+        "name": "Tatsuma Ushiyama",
+        "gender": "Hombre",
+        "tags": [
+          "ushiyama_tatsuma"
+        ],
+        "value": 2398
+      },
+      {
+        "id": "129251",
+        "name": "Kano Ienaga",
+        "gender": "Desconocido",
+        "tags": [
+          "ienaga_kano"
+        ],
+        "value": 2047
+      },
+      {
+        "id": "127291",
+        "name": "Kouhei Nikaidou",
+        "gender": "Desconocido",
+        "tags": [
+          "nikaidou_kouhei"
+        ],
+        "value": 1885
+      },
+      {
+        "id": "129220",
+        "name": "Wilk",
+        "gender": "Hombre",
+        "tags": [
+          "wilk_(golden_kamuy)"
+        ],
+        "value": 2067
+      },
+      {
+        "id": "125438",
+        "name": "Tetsuzou Nihei",
+        "gender": "Hombre",
+        "tags": [
+          "nihei_tetsuzou"
+        ],
+        "value": 1777
+      },
+      {
+        "id": "131134",
+        "name": "Henmi Kazuo",
+        "gender": "Desconocido",
+        "tags": [
+          "henmi_kazuo"
+        ],
+        "value": 1858
+      },
+      {
+        "id": "912490453",
+        "name": "Shinpachi Nagakura",
+        "gender": "Desconocido",
+        "tags": [
+          "nagakura_shinpachi_(golden_kamuy)"
+        ],
+        "value": 1705
+      },
+      {
+        "id": "125439",
+        "name": "Youhei Nikaidou",
+        "gender": "Desconocido",
+        "tags": [
+          "nikaidou_youhei"
+        ],
+        "value": 1562
       }
     ]
   },
@@ -61470,6 +65825,42 @@
           "flora_beltrum"
         ],
         "value": 1947
+      },
+      {
+        "id": "161676",
+        "name": "Miharu Ayase",
+        "gender": "Mujer",
+        "tags": [
+          "ayase_miharu"
+        ],
+        "value": 2355
+      },
+      {
+        "id": "197381",
+        "name": "Liselotte Cretia",
+        "gender": "Mujer",
+        "tags": [
+          "liselotte_cretia"
+        ],
+        "value": 2207
+      },
+      {
+        "id": "197376",
+        "name": "Christina Beltrum",
+        "gender": "Mujer",
+        "tags": [
+          "christina_beltrum"
+        ],
+        "value": 2145
+      },
+      {
+        "id": "212153",
+        "name": "Aki Sendou",
+        "gender": "Mujer",
+        "tags": [
+          "sendou_akira"
+        ],
+        "value": 1767
       }
     ]
   },
@@ -63451,6 +67842,177 @@
           "iwasaki_honoka"
         ],
         "value": 6101
+      },
+      {
+        "id": "2170",
+        "name": "Tsukasa Hiiragi",
+        "gender": "Mujer",
+        "tags": [
+          "hiiragi_tsukasa"
+        ],
+        "value": 3188
+      },
+      {
+        "id": "2309",
+        "name": "Akira Kogami",
+        "gender": "Mujer",
+        "tags": [
+          "kogami_akira"
+        ],
+        "value": 2987
+      },
+      {
+        "id": "2728",
+        "name": "Minoru Shiraishi",
+        "gender": "Hombre",
+        "tags": [
+          "shiraishi_minoru"
+        ],
+        "value": 2316
+      },
+      {
+        "id": "2885",
+        "name": "Nanako Kuroi",
+        "gender": "Mujer",
+        "tags": [
+          "kuroi_nanako"
+        ],
+        "value": 2268
+      },
+      {
+        "id": "3246",
+        "name": "Yutaka Kobayakawa",
+        "gender": "Mujer",
+        "tags": [
+          "kobayakawa_yutaka"
+        ],
+        "value": 2225
+      },
+      {
+        "id": "912490452",
+        "name": "Hiyori Tamura",
+        "gender": "Mujer",
+        "tags": [
+          "tamura_hiyori"
+        ],
+        "value": 2194
+      },
+      {
+        "id": "4229",
+        "name": "Patricia Martin",
+        "gender": "Mujer",
+        "tags": [
+          "patricia_martin"
+        ],
+        "value": 2041
+      },
+      {
+        "id": "2729",
+        "name": "Soujirou Izumi",
+        "gender": "Hombre",
+        "tags": [
+          "izumi_soujirou"
+        ],
+        "value": 2052
+      },
+      {
+        "id": "16547",
+        "name": "Hinata Miyakawa",
+        "gender": "Mujer",
+        "tags": [
+          "miyakawa_hinata"
+        ],
+        "value": 1883
+      },
+      {
+        "id": "43550",
+        "name": "Hikage Miyakawa",
+        "gender": "Mujer",
+        "tags": [
+          "miyakawa_hikage"
+        ],
+        "value": 1810
+      },
+      {
+        "id": "4230",
+        "name": "Ayano Minegishi",
+        "gender": "Mujer",
+        "tags": [
+          "minegishi_ayano"
+        ],
+        "value": 1739
+      },
+      {
+        "id": "6384",
+        "name": "Daisuke Ono",
+        "gender": "Hombre",
+        "tags": [
+          "ono_daisuke"
+        ],
+        "value": 1863
+      },
+      {
+        "id": "28752",
+        "name": "Miki Hiiragi",
+        "gender": "Mujer",
+        "tags": [
+          "hiiragi_miki"
+        ],
+        "value": 1792
+      },
+      {
+        "id": "21967",
+        "name": "Minori Chihara",
+        "gender": "Mujer",
+        "tags": [
+          "chihara_minori"
+        ],
+        "value": 1882
+      },
+      {
+        "id": "51047",
+        "name": "Hikaru Sakuraba",
+        "gender": "Mujer",
+        "tags": [
+          "sakuraba_hikaru"
+        ],
+        "value": 1727
+      },
+      {
+        "id": "25596",
+        "name": "Inori Hiiragi",
+        "gender": "Mujer",
+        "tags": [
+          "hiiragi_inori"
+        ],
+        "value": 1812
+      },
+      {
+        "id": "11985",
+        "name": "Aya Hirano",
+        "gender": "Mujer",
+        "tags": [
+          "hirano_aya"
+        ],
+        "value": 1615
+      },
+      {
+        "id": "24284",
+        "name": "Matsuri Hiiragi",
+        "gender": "Mujer",
+        "tags": [
+          "hiiragi_matsuri"
+        ],
+        "value": 1832
+      },
+      {
+        "id": "32004",
+        "name": "Tadao Hiiragi",
+        "gender": "Hombre",
+        "tags": [
+          "hiiragi_tadao"
+        ],
+        "value": 1718
       }
     ]
   },
@@ -64353,6 +68915,42 @@
           "dorian_kaiou"
         ],
         "value": 9604
+      },
+      {
+        "id": "16261",
+        "name": "Doppo Orochi",
+        "gender": "Desconocido",
+        "tags": [
+          "orochi_doppo"
+        ],
+        "value": 2380
+      },
+      {
+        "id": "82289",
+        "name": "Izo Motobe",
+        "gender": "Hombre",
+        "tags": [
+          "motobe_izou"
+        ],
+        "value": 1889
+      },
+      {
+        "id": "132724",
+        "name": "Spec",
+        "gender": "Hombre",
+        "tags": [
+          "spec_(grappler_baki)"
+        ],
+        "value": 1872
+      },
+      {
+        "id": "132726",
+        "name": "Sikorsky",
+        "gender": "Hombre",
+        "tags": [
+          "sikorsky_(grappler_baki)"
+        ],
+        "value": 1956
       }
     ]
   },
