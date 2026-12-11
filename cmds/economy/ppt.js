@@ -38,9 +38,7 @@ export default {
         jugadores: [retador, userId], chat, apuesta, eleccion: {},
         timeout: setTimeout(async () => { global.pptDuelos.delete(dueloId); await sock.sendMessage(chat, { text: `ꕥ El duelo expiró por inactividad.` }); }, 60000)
       });
-      await sock.sendMessage(chat, { text: `ꕥ Reto aceptado.\n\n> ✿ Las jugadas serán enviadas por privado.\n> ✿ *Apuesta ›* ¥${apuesta.toLocaleString()} ${monedas}`, mentions: [retador, userId] });
-      await sock.sendMessage(retador, { text: `ꕥ Duelo contra @${userId.split('@')[0]}\n\nEscribe tu jugada: *piedra*, *papel* o *tijera*`, mentions: [userId] });
-      await sock.sendMessage(userId,   { text: `ꕥ Duelo contra @${retador.split('@')[0]}\n\nEscribe tu jugada: *piedra*, *papel* o *tijera*`, mentions: [retador] });
+      await sock.sendMessage(chat, { text: `ꕥ Reto aceptado.\n\n> ✿ Envíenme al privado *piedra*, *papel* o *tijera* (tienen 60s).\n> ✿ *Apuesta ›* ¥${apuesta.toLocaleString()} ${monedas}`, mentions: [retador, userId] });
       return true;
     }
     const options = ['piedra', 'papel', 'tijera'];
