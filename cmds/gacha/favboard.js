@@ -1,11 +1,11 @@
+import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import { promises as fs } from 'fs';
 import db from '#db';
 
 const charactersFilePath = './core/characters.json';
 
 async function loadCharacters() {
-  const data = await fs.readFile(charactersFilePath, 'utf-8');
-  return JSON.parse(data);
+  return await loadCharactersCached();
 }
 
 function flattenCharacters(structure) {

@@ -1,3 +1,4 @@
+import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import fs from 'fs';
 import db from '#db';
 
@@ -38,8 +39,7 @@ export default {
 
       let totalCharacters = 0;
       try {
-        const data = await fs.promises.readFile('./core/characters.json', 'utf-8');
-        const structure = JSON.parse(data);
+        const structure = await loadCharactersCached();
         const allCharacters = Object.values(structure).flatMap(s => (Array.isArray(s.characters) ? s.characters : []));
         totalCharacters = allCharacters.length;
       } catch {}

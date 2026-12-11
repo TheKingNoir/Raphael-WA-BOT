@@ -1,3 +1,4 @@
+import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import axios from 'axios';
 import { promises as fs } from 'fs';
 import db from '#db';
@@ -5,13 +6,7 @@ import db from '#db';
 const FILE_PATH = './core/characters.json';
 
 async function loadCharacters() {
-  try {
-    await fs.access(FILE_PATH);
-  } catch {
-    await fs.writeFile(FILE_PATH, '{}');
-  }
-  const raw = await fs.readFile(FILE_PATH, 'utf-8');
-  return JSON.parse(raw);
+  return await loadCharactersCached();
 }
 
 function flattenCharacters(db) {
