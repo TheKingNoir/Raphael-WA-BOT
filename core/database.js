@@ -33,6 +33,20 @@ const GLOBAL_CHAT_FIELDS = new Set([
   'sales', 'regalosPendientes', 'intercambios', 'timeTrade'
 ]);
 
+// Unifica claves tipo "120363...@g.us__45" -> "45" para Gacha 100% global
+function normalizeCharacterId(id) {
+  if (id === null || id === undefined) return id;
+  const str = String(id);
+  const idx = str.indexOf('__');
+  if (idx !== -1) {
+    const prefix = str.slice(0, idx);
+    if (prefix.includes('@') || prefix === GLOBAL_CHAT_ID) {
+      return str.slice(idx + 2);
+    }
+  }
+  return str;
+}
+
 const stmts = {};
 function stmt(sql) {
   if (!stmts[sql]) stmts[sql] = db.prepare(sql);
@@ -330,7 +344,6 @@ function migrateToGlobalEconomyAndGacha() {
   if (done) return;
 
   const runMigration = db.transaction(() => {
-    // 1. Migrar chat_users -> fila __global__ por usuario (sumando economía y uniendo personajes exclusivos)
     const rows = stmt(`SELECT * FROM chat_users WHERE chat_id != ?`).all(GLOBAL_CHAT_ID);
     const byUser = new Map();
     const globalClaimedChars = new Set();
@@ -374,14 +387,15 @@ function migrateToGlobalEconomyAndGacha() {
       if (Array.isArray(chars)) {
         for (const charId of chars) {
           if (!charId) continue;
-          if (!globalClaimedChars.has(charId)) {
-            globalClaimedChars.add(charId);
-            acc.characters.push(charId);
+          const cleanCharId = normalizeCharacterId(charId);
+          if (!globalClaimedChars.has(cleanCharId)) {
+            globalClaimedChars.add(cleanCharId);
+            acc.characters.push(cleanCharId);
           }
         }
       }
 
-      if (!acc.favorite && r.favorite) acc.favorite = r.favorite;
+      if (!acc.favorite && r.favorite) acc.favorite = normalizeCharacterId(r.favorite);
 
       for (const field of GLOBAL_USER_FIELDS) {
         if (field.startsWith('last')) {
@@ -415,14 +429,14 @@ function migrateToGlobalEconomyAndGacha() {
         .run(...cols.map(c => fields[c]), GLOBAL_CHAT_ID, uid);
     }
 
-    // 2. Migrar ventas de haremshop (sales) -> fila __global__ en chats
     const chatRows = stmt(`SELECT id, sales FROM chats WHERE id != ?`).all(GLOBAL_CHAT_ID);
     const mergedSales = {};
     for (const c of chatRows) {
       const salesObj = parseJSON(c.sales, {});
       if (salesObj && typeof salesObj === 'object') {
         for (const [charId, saleData] of Object.entries(salesObj)) {
-          if (!mergedSales[charId]) mergedSales[charId] = saleData;
+          const cleanCharId = normalizeCharacterId(charId);
+          if (!mergedSales[cleanCharId]) mergedSales[cleanCharId] = saleData;
         }
       }
     }
@@ -437,6 +451,90 @@ function migrateToGlobalEconomyAndGacha() {
     console.log('[DB] Migración a Economía y Gacha Global completada correctamente.');
   } catch (e) {
     console.error('[DB] Error migrando a Economía y Gacha Global:', e);
+  }
+}
+
+function migrateGlobalCharacters() {
+  db.exec(`CREATE TABLE IF NOT EXISTS db_meta (key TEXT PRIMARY KEY, value TEXT)`);
+  const done = stmt(`SELECT value FROM db_meta WHERE key = 'global_characters_v1'`).get();
+  if (done) return;
+
+  const runMigration = db.transaction(() => {
+    // 1. Mapa de dueños reales según los harems globales
+    const ownerByCharId = new Map();
+    const globalUsers = stmt(`SELECT user_id, characters FROM chat_users WHERE chat_id = ?`).all(GLOBAL_CHAT_ID);
+    for (const gu of globalUsers) {
+      const chars = parseJSON(gu.characters, []);
+      if (!Array.isArray(chars)) continue;
+      for (const rawId of chars) {
+        const cleanId = normalizeCharacterId(rawId);
+        if (cleanId && !ownerByCharId.has(cleanId)) {
+          ownerByCharId.set(cleanId, gu.user_id);
+        }
+      }
+    }
+
+    // 2. Fusionar todas las filas de characters (chatId__id -> id)
+    const allRows = stmt(`SELECT id, data FROM characters`).all();
+    const mergedById = new Map();
+    const oldKeysToDelete = [];
+
+    for (const row of allRows) {
+      const cleanId = normalizeCharacterId(row.id);
+      if (row.id !== cleanId) oldKeysToDelete.push(row.id);
+
+      const parsed = parseJSON(row.data, null);
+      if (!parsed || typeof parsed !== 'object') {
+        if (!mergedById.has(cleanId)) mergedById.set(cleanId, parsed);
+        continue;
+      }
+
+      const prev = mergedById.get(cleanId);
+      if (!prev || typeof prev !== 'object') {
+        mergedById.set(cleanId, { ...parsed });
+      } else {
+        const nextVal = Math.max(Number(prev.value) || 0, Number(parsed.value) || 0);
+        const nextVotes = Math.max(Number(prev.votes) || 0, Number(parsed.votes) || 0);
+        const nextObj = { ...parsed, ...prev };
+        if (nextVal > 0) nextObj.value = nextVal;
+        if (nextVotes > 0) nextObj.votes = nextVotes;
+        if (!nextObj.name && parsed.name) nextObj.name = parsed.name;
+        if (!nextObj.user && parsed.user) nextObj.user = parsed.user;
+        mergedById.set(cleanId, nextObj);
+      }
+    }
+
+    // 3. Garantizar que todo personaje reclamado tenga su dueño global reflejado
+    for (const [charId, ownerId] of ownerByCharId.entries()) {
+      const existing = mergedById.get(charId);
+      if (existing && typeof existing === 'object') {
+        existing.user = ownerId;
+        if ('claimed' in existing || existing.claimed === undefined) existing.claimed = true;
+      } else {
+        mergedById.set(charId, { user: ownerId, claimed: true });
+      }
+    }
+
+    // 4. Guardar filas unificadas y limpiar claves viejas con prefijo de grupo
+    const replaceChar = stmt(`REPLACE INTO characters (id, data) VALUES (?, ?)`);
+    for (const [cleanId, data] of mergedById.entries()) {
+      replaceChar.run(cleanId, toStore(data));
+    }
+
+    const deleteOld = stmt(`DELETE FROM characters WHERE id = ?`);
+    for (const oldKey of oldKeysToDelete) {
+      deleteOld.run(oldKey);
+    }
+
+    stmt(`INSERT OR REPLACE INTO db_meta (key, value) VALUES ('global_characters_v1', '1')`).run();
+  });
+
+  try {
+    runMigration();
+    memCache.deletePrefix('char:');
+    console.log('[DB] Migración de claves globales de personajes completada correctamente.');
+  } catch (e) {
+    console.error('[DB] Error migrando claves globales de personajes:', e);
   }
 }
 
@@ -571,6 +669,7 @@ export function initDB() {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_users_exp ON users(exp DESC)`);
 
   migrateToGlobalEconomyAndGacha();
+  migrateGlobalCharacters();
 }
 
 function getCacheKey(type, id) {
@@ -716,7 +815,6 @@ export function setChat(id, field, val) {
     memCache.set(getCacheKey('chat', GLOBAL_CHAT_ID), gChat, CHAT_CACHE_TTL);
     markDirty('chat', [GLOBAL_CHAT_ID], toSave);
 
-    // Sincronizar con todos los chats cacheados en memoria
     for (const [k, entry] of memCache.map.entries()) {
       if (k.startsWith('chat:') && entry?.data) {
         for (const [f, v] of Object.entries(globalPatch)) {
@@ -750,14 +848,12 @@ function getGlobalUserRow(userId) {
 }
 
 export function getChatUser(chatId, userId, opt = {}) {
-  // 1. Sin chatId: devuelve todos los usuarios globales (sin duplicados por grupo)
   if (!chatId) {
     flushDirtyKind('chatuser');
     const rows = stmt('SELECT * FROM chat_users WHERE chat_id = ?').all(GLOBAL_CHAT_ID);
     return rows.map(parseChatUserRow);
   }
 
-  // 2. Con chatId pero sin userId: devuelve lista global (economía/gacha) fusionada con actividad local del grupo
   if (chatId && !userId) {
     flushDirtyKind('chatuser');
     const globalRows = stmt('SELECT * FROM chat_users WHERE chat_id = ?').all(GLOBAL_CHAT_ID);
@@ -797,7 +893,6 @@ export function getChatUser(chatId, userId, opt = {}) {
     return limit ? merged.slice(0, limit) : merged;
   }
 
-  // 3. Usuario específico (chatId + userId): fusiona estado global (economía/gacha) + estado local del grupo
   if (chatId === GLOBAL_CHAT_ID) return getGlobalUserRow(userId);
 
   const gRow = getGlobalUserRow(userId);
@@ -838,7 +933,6 @@ export function setChatUser(chatId, userId, field, val) {
     memCache.set(getCacheKey('chatuser', `${GLOBAL_CHAT_ID}:${userId}`), gRow, CHATUSER_CACHE_TTL);
     markDirty('chatuser', [GLOBAL_CHAT_ID, userId], toSave);
 
-    // Sincronizar instantáneamente con cualquier grupo donde este usuario esté en caché
     const suffix = `:${userId}`;
     for (const [k, entry] of memCache.map.entries()) {
       if (k.startsWith('chatuser:') && k.endsWith(suffix) && entry?.data) {
@@ -916,17 +1010,21 @@ export function setSettings(id, field, val) {
 }
 
 export function getCharacter(id) {
-  const key = getCacheKey('char', id || 'all');
+  const cleanId = id ? normalizeCharacterId(id) : null;
+  const key = getCacheKey('char', cleanId || 'all');
   const cached = memCache.get(key);
   if (cached !== undefined) return cached;
-  if (!id) {
+  if (!cleanId) {
     const rows = stmt('SELECT id, data FROM characters').all();
     const characters = {};
-    for (const row of rows) { characters[row.id] = parseJSON(row.data, row.data); }
+    for (const row of rows) {
+      const cId = normalizeCharacterId(row.id);
+      characters[cId] = parseJSON(row.data, row.data);
+    }
     memCache.set(key, characters, CHAR_CACHE_TTL);
     return characters;
   }
-  const row = stmt('SELECT data FROM characters WHERE id = ?').get(id);
+  const row = stmt('SELECT data FROM characters WHERE id = ?').get(cleanId);
   if (!row) return null;
   const data = parseJSON(row.data, row.data);
   memCache.set(key, data, CHAR_CACHE_TTL);
@@ -934,9 +1032,23 @@ export function getCharacter(id) {
 }
 
 export function setCharacter(id, data) {
-  memCache.delete(getCacheKey('char', id));
+  const cleanId = normalizeCharacterId(id);
+  let payload = data;
+
+  // Preservar value/votes/name si una actualización parcial no los incluye
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    const existing = getCharacter(cleanId);
+    if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+      payload = { ...payload };
+      if (payload.value === undefined && existing.value !== undefined) payload.value = existing.value;
+      if (payload.votes === undefined && existing.votes !== undefined) payload.votes = existing.votes;
+      if (payload.name === undefined && existing.name !== undefined) payload.name = existing.name;
+    }
+  }
+
+  memCache.delete(getCacheKey('char', cleanId));
   memCache.delete(getCacheKey('char', 'all'));
-  stmt('REPLACE INTO characters (id, data) VALUES (?, ?)').run(id, toStore(data));
+  stmt('REPLACE INTO characters (id, data) VALUES (?, ?)').run(cleanId, toStore(payload));
   return true;
 }
 
@@ -973,10 +1085,12 @@ export function deletedb(type, ...ids) {
       dirtyRows.delete(`chatuser:${ids[0]}:${ids[1]}`);
       return stmt('DELETE FROM chat_users WHERE chat_id = ? AND user_id = ?').run(ids[0], ids[1]).changes > 0;
     case 'settings': memCache.delete(getCacheKey('set', ids[0])); dirtyRows.delete(`set:${ids[0]}`); return stmt('DELETE FROM settings WHERE id = ?').run(ids[0]).changes > 0;
-    case 'character':
-      memCache.delete(getCacheKey('char', ids[0]));
+    case 'character': {
+      const cleanId = normalizeCharacterId(ids[0]);
+      memCache.delete(getCacheKey('char', cleanId));
       memCache.delete(getCacheKey('char', 'all'));
-      return stmt('DELETE FROM characters WHERE id = ?').run(ids[0]).changes > 0;
+      return stmt('DELETE FROM characters WHERE id = ?').run(cleanId).changes > 0;
+    }
     case 'stickerpack': memCache.delete(getCacheKey('stickerpack', ids[0])); return stmt('DELETE FROM sticker_packs WHERE id = ?').run(ids[0]).changes > 0;
     default: return false;
   }
@@ -995,7 +1109,7 @@ export function setCreate(table, identifier, field, value) {
   const config = tableConfig[table];
   if (!config) throw new Error(`Tabla '${table}' no soportada`);
   if (config.isSimpleTable) {
-    const primaryKey = identifier;
+    const primaryKey = normalizeCharacterId(identifier);
     let existingData = getCharacter(primaryKey);
     if (!existingData) {
       const newData = { [field]: value };
@@ -1085,8 +1199,9 @@ export function setCreate(table, identifier, field, value) {
 export function clearCache(type, id) {
   if (type === undefined && id === undefined) { flushDirty(); memCache.clear(); return true; }
   if (id) {
-    flushDirty(`${type}:${id}`);
-    memCache.delete(getCacheKey(type, id));
+    const cleanId = type === 'char' ? normalizeCharacterId(id) : id;
+    flushDirty(`${type}:${cleanId}`);
+    memCache.delete(getCacheKey(type, cleanId));
   } else {
     flushDirtyKind(type);
     memCache.deletePrefix(`${type}:`);
