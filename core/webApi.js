@@ -392,14 +392,21 @@ async function handleRequest(req, res) {
     // 7. Guardar personalización (pestaña Personalizar)
     if (req.method === 'POST' && pathname === '/api/subbot/change-number') {
   const { oldPhone, newPhone, pin, code } = await readBody(req);
-  const oldC = normalizeSubbotPhone(oldPhone), newC = normalizeSubbotPhone(newPhone), p = String(pin || code || '').trim().toUpperCase();
+  const oldC = normalizeSubbotPhone(oldPhone), newC = normalizeSubbotPhone(newPhone), p = String(pin || code || '').trim();
   if (!oldC || !newC) return sendJson(res, 400, { ok: false, message: 'Ingresa ambos números con código de país.' });
-  if (!p) return sendJson(res, 400, { ok: false, message: 'Ingresa tu código PIN.' });
+  if (!p) return sendJson(res, 400, { ok: false, message: 'Ingresa tu PIN de 4 dígitos o Token.' });
   try {
-    const up = changeTokenNumber(oldC, newC, p);
+    let tokenCode = p;
+    if (/^\d{4}$/.test(p)) {
+      const r = await fetch('https://pin.raphaelbot.com/pin/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: oldC, pin: p }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.message || 'PIN de 4 dígitos incorrecto.');
+      tokenCode = null;
+    }
+    const up = changeTokenNumber(oldC, newC, tokenCode);
     await stopSubbot(oldC, { deleteSession: true }).catch(() => {});
     webPairings.delete(oldC);
-    return sendJson(res, 200, { ok: true, oldPhone: oldC, newPhone: newC, remaining: formatRemaining(up.expiresAt), message: 'Número cambiado. Se conservaron tu PIN, tiempo y personalización.' });
+    return sendJson(res, 200, { ok: true, oldPhone: oldC, newPhone: newC, remaining: formatRemaining(up.expiresAt), message: 'Número cambiado conservando tu PIN, tiempo y personalización.' });
   } catch (e) { return sendJson(res, 400, { ok: false, message: e.message || 'Error al cambiar número.' }); }
 }
       if (req.method === 'POST' && pathname === '/api/subbot/config/save') {

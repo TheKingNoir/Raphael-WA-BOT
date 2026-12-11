@@ -295,16 +295,23 @@ export function listTokens() {
   return list.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function changeTokenNumber(oldP, newP, code) {
-  const key = String(code || '').trim().toUpperCase();
+export function changeTokenNumber(oldP, newP, code = null) {
   const oldN = cleanNumber(oldP), newN = cleanNumber(newP);
-  if (!key) throw new Error('Ingresa tu código PIN.');
   if (!oldN || !newN || newN.length < 8) throw new Error('Número inválido.');
   if (oldN === newN) throw new Error('El número nuevo debe ser diferente al actual.');
-  const store = readStore(), tok = store.tokens[key];
-  if (!tok) throw new Error('Código PIN incorrecto.');
+  const store = readStore();
+  let key = code ? String(code).trim().toUpperCase() : null;
+  let tok = key ? store.tokens[key] : null;
+  if (!tok && !key) {
+    for (const [k, v] of Object.entries(store.tokens)) {
+      if (v && cleanNumber(v.boundNumber) === oldN && v.status !== 'revocado' && v.status !== 'expirado' && !(v.expiresAt && Date.now() > v.expiresAt)) {
+        key = k; tok = v; break;
+      }
+    }
+  }
+  if (!tok) throw new Error('Token o licencia no encontrada.');
   if (tok.status === 'revocado' || tok.status === 'expirado' || (tok.expiresAt && Date.now() > tok.expiresAt)) throw new Error('La licencia no está activa.');
-  if (cleanNumber(tok.boundNumber) !== oldN) throw new Error('Ese PIN no corresponde a este número.');
+  if (cleanNumber(tok.boundNumber) !== oldN) throw new Error('Ese código no corresponde a este número.');
   for (const [k, v] of Object.entries(store.tokens)) {
     if (k !== key && v && v.status !== 'revocado' && v.status !== 'expirado' && !(v.expiresAt && Date.now() > v.expiresAt) && cleanNumber(v.boundNumber) === newN) throw new Error('El número nuevo ya tiene otra licencia activa.');
   }
