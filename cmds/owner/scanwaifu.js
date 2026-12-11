@@ -8,6 +8,7 @@ const execFileAsync = promisify(execFile);
 const CHARS_PATH = path.join(process.cwd(), 'core', 'characters.json');
 const SCRIPT_PATH = path.join(process.cwd(), 'scripts', 'importChars.js');
 const STATE_PATH = path.join(process.cwd(), 'core', 'scanner_state.json');
+const DIVIDER = '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─';
 
 if (!global.__charScanner) {
   global.__charScanner = {
@@ -16,8 +17,10 @@ if (!global.__charScanner) {
     startedBy: '',
     chatId: '',
     modeLabel: '',
-    currentAnime: '',
     currentAnimeIndex: 0,
+    currentAnimeTotal: 0,
+    currentAnimeName: '',
+    currentAnimeChars: 0,
     lastAdded: '',
     addedThisRun: 0,
     stopping: false,
@@ -171,32 +174,57 @@ export default {
           loadScannerState(),
         ]);
 
-        let text = `✿ *Resumen de RollWaifu* ✿\n\n`;
-        text += `❏ Escáner » *${isRunning ? '🟢 Activo' : '🔴 Inactivo'}*\n`;
-        text += `❖ Series agregadas » *${seriesCount.toLocaleString()}*\n`;
-        text += `♡ Personajes agregados » *${charsCount.toLocaleString()}*\n`;
-        text += `» Próxima página automática » *Pág. ${savedState.nextPage}*\n`;
+        const sections = [];
+
+        sections.push('`Resumen de RollWaifu`');
+        sections.push(DIVIDER);
+
+        sections.push(
+          `❏ Escáner » *${isRunning ? '🟢 Activo' : '🔴 Inactivo'}*\n` +
+          `❖ Series agregadas » *${seriesCount.toLocaleString()}*\n` +
+          `♡ Personajes agregados » *${charsCount.toLocaleString()}*\n` +
+          `» Próxima página » *Pág. ${savedState.nextPage}*`
+        );
 
         if (isRunning) {
           const elapsed = formatDuration(Date.now() - state.startedAt);
-          text += `\n*— Progreso actual —*\n`;
-          text += `» Modo: *${state.modeLabel}*\n`;
-          text += `» Tiempo activo: *${elapsed}*\n`;
-          text += `» Nuevos en esta sesión: *+${state.addedThisRun}*\n`;
-          if (state.currentAnime) text += `» Analizando: *${state.currentAnime}*\n`;
-          if (state.lastAdded) text += `» Último agregado: *${state.lastAdded}*\n`;
+          const progressLines = [
+            `» Modo: *${state.modeLabel}*`,
+            `» Tiempo activo: *${elapsed}*`,
+            `» Nuevos en esta sesión: *+${state.addedThisRun}*`,
+          ];
+
+          if (state.currentAnimeIndex > 0 && state.currentAnimeTotal > 0) {
+            progressLines.push(`» Analizando: *[${state.currentAnimeIndex}/${state.currentAnimeTotal}]*`);
+          }
+          if (state.currentAnimeName) {
+            progressLines.push(`» Anime: *${state.currentAnimeName}*`);
+          }
+          if (state.currentAnimeChars > 0) {
+            progressLines.push(`» Personajes: *${state.currentAnimeChars}*`);
+          }
+          if (state.lastAdded) {
+            progressLines.push(`» Último agregado: *${state.lastAdded}*`);
+          }
+
+          sections.push(DIVIDER);
+          sections.push('`— Progreso actual —`\n\n' + progressLines.join('\n'));
         }
 
-        text += `\n*— Controles —*\n`;
-        text += `» *${usedPrefix}scanwaifu start* _(Continúa automático desde Pág. ${savedState.nextPage})_\n`;
-        text += `» *${usedPrefix}scanwaifu start [páginas] [inicio]* _(Personalizado)_\n`;
-        text += `» *${usedPrefix}scanwaifu anime [nombre]* _(Escanear 1 serie específica)_\n`;
-        text += `» *${usedPrefix}scanwaifu stop* _(Detener escaneo)_\n`;
-        text += `» *${usedPrefix}scanwaifu backup* _(Subir respaldo a GitHub ahora)_\n`;
-        text += `» *${usedPrefix}scanwaifu reset* _(Volver el puntero a Pág. 1)_\n`;
-        text += `» *${usedPrefix}resumen rw* _(Ver este resumen)_`;
+        sections.push(DIVIDER);
+        sections.push(
+          '`— Controles —`\n\n' +
+          `» *${usedPrefix}scanwaifu start*\n> _(Continúa desde Pág. ${savedState.nextPage})_\n\n` +
+          `» *${usedPrefix}scanwaifu start [pág] [inicio]*\n> _(Personalizado)_\n\n` +
+          `» *${usedPrefix}scanwaifu anime [nombre]*\n> _(Escanear 1 serie específica)_\n\n` +
+          `» *${usedPrefix}scanwaifu stop*\n> _(Detener escaneo)_\n\n` +
+          `» *${usedPrefix}scanwaifu backup*\n> _(Subir respaldo a GitHub)_\n\n` +
+          `» *${usedPrefix}scanwaifu reset*\n> _(Volver el puntero a Pág. 1)_\n\n` +
+          `» *${usedPrefix}resumen rw*\n> _(Ver este resumen)_`
+        );
+        sections.push(DIVIDER);
 
-        return msg.reply(text.trim());
+        return msg.reply(sections.join('\n\n'));
       }
 
       // =====================================================
@@ -240,7 +268,6 @@ export default {
           } catch {}
         }, 3000);
 
-        // Si ya completó páginas enteras antes de parar, guardar ese avance
         let savedState = await loadScannerState();
         if (state.isMassive && state.currentAnimeIndex > 1) {
           const completedPages = Math.floor((state.currentAnimeIndex - 1) / 20);
@@ -260,12 +287,14 @@ export default {
         }
 
         return msg.reply(
-          `❀ *Escaneo detenido correctamente.*\n\n` +
-          `» Personajes agregados en esta sesión: *+${state.addedThisRun}*\n` +
+          '`Escaneo Detenido`\n\n' +
+          `${DIVIDER}\n\n` +
+          `» Nuevos en esta sesión: *+${state.addedThisRun}*\n` +
           `❖ Series totales: *${seriesCount.toLocaleString()}*\n` +
           `♡ Personajes totales: *${charsCount.toLocaleString()}*\n` +
-          `» Próxima página guardada: *Pág. ${savedState.nextPage}*${backupLine}\n` +
-          `> Todo lo escaneado ya quedó guardado.`
+          `» Próxima página: *Pág. ${savedState.nextPage}*${backupLine}\n\n` +
+          `> _Todo lo escaneado ya quedó guardado._\n\n` +
+          DIVIDER
         );
       }
 
@@ -321,8 +350,10 @@ export default {
         state.startedBy = msg.sender;
         state.chatId = msg.chat;
         state.modeLabel = modeLabel;
-        state.currentAnime = 'Iniciando...';
         state.currentAnimeIndex = 0;
+        state.currentAnimeTotal = 0;
+        state.currentAnimeName = 'Iniciando...';
+        state.currentAnimeChars = 0;
         state.lastAdded = '';
         state.addedThisRun = 0;
         state.stopping = false;
@@ -340,10 +371,21 @@ export default {
             const line = rawLine.trim();
             if (!line) continue;
 
-            const animeMatch = line.match(/^\[(\d+)\/(\d+)\]\s+(.+)/);
-            if (animeMatch) {
-              state.currentAnimeIndex = parseInt(animeMatch[1], 10) || 0;
-              state.currentAnime = `[${animeMatch[1]}/${animeMatch[2]}] ${animeMatch[3]}`;
+            const fullAnimeMatch = line.match(/^\[(\d+)\/(\d+)\]\s+(.+?)\s+\((\d+)\s+personajes\)$/);
+            if (fullAnimeMatch) {
+              state.currentAnimeIndex = parseInt(fullAnimeMatch[1], 10) || 0;
+              state.currentAnimeTotal = parseInt(fullAnimeMatch[2], 10) || 0;
+              state.currentAnimeName = fullAnimeMatch[3].trim();
+              state.currentAnimeChars = parseInt(fullAnimeMatch[4], 10) || 0;
+              continue;
+            }
+
+            const simpleAnimeMatch = line.match(/^\[(\d+)\/(\d+)\]\s+(.+)/);
+            if (simpleAnimeMatch) {
+              state.currentAnimeIndex = parseInt(simpleAnimeMatch[1], 10) || 0;
+              state.currentAnimeTotal = parseInt(simpleAnimeMatch[2], 10) || 0;
+              state.currentAnimeName = simpleAnimeMatch[3].trim();
+              state.currentAnimeChars = 0;
               continue;
             }
 
@@ -394,8 +436,9 @@ export default {
               }
 
               let finishMsg = code === 0
-                ? `✿ *Escaneo Automático Completado* ✿\n\n`
-                : `ꕥ *El escaneo terminó con código ${code}*\n\n`;
+                ? '`Escaneo Completado`\n\n'
+                : `\`Escaneo Finalizado (Código ${code})\`\n\n`;
+              finishMsg += `${DIVIDER}\n\n`;
               finishMsg += `» Modo: *${modeLabel}*\n`;
               finishMsg += `» Duración: *${elapsed}*\n`;
               finishMsg += `» Personajes nuevos: *+${added}*\n`;
@@ -403,34 +446,39 @@ export default {
               finishMsg += `♡ Personajes totales: *${afterStats.charsCount.toLocaleString()}*\n`;
               if (backupLine) finishMsg += backupLine;
               if (wasMassive && code === 0) {
-                finishMsg += `» Próxima página guardada: *Pág. ${nextSavedPage}*\n`;
-                finishMsg += `\n> Usa *${usedPrefix}scanwaifu start* cuando quieras escanear los siguientes 100 animes.`;
+                finishMsg += `» Próxima página: *Pág. ${nextSavedPage}*\n\n`;
+                finishMsg += `> _Usa *${usedPrefix}scanwaifu start* para los siguientes 100 animes._\n`;
               }
               if (code !== 0 && stderrLog.trim()) {
-                finishMsg += `\n\n> Error: _${stderrLog.trim().slice(0, 200)}_`;
+                finishMsg += `\n> _Error: ${stderrLog.trim().slice(0, 200)}_\n`;
               }
+              finishMsg += `\n${DIVIDER}`;
               await sock.sendMessage(targetChat, { text: finishMsg });
             } catch {}
           }
         });
 
         return msg.reply(
-          `❀ *Escaneo automático iniciado* ❀\n\n` +
+          '`Escaneo Iniciado`\n\n' +
+          `${DIVIDER}\n\n` +
           `» Modo: *${modeLabel}*\n` +
           `❖ Series actuales: *${beforeStats.seriesCount.toLocaleString()}*\n` +
           `♡ Personajes actuales: *${beforeStats.charsCount.toLocaleString()}*\n\n` +
-          `> Usa *${usedPrefix}resumen rw* para ver el avance o *${usedPrefix}scanwaifu stop* para detenerlo.`
+          `> _Usa *${usedPrefix}resumen rw* para ver el avance o *${usedPrefix}scanwaifu stop* para detenerlo._\n\n` +
+          DIVIDER
         );
       }
 
       return msg.reply(
-        `❀ Uso del comando:\n` +
-        `» *${usedPrefix}scanwaifu start* _(Continúa automático donde quedó)_\n` +
-        `» *${usedPrefix}scanwaifu anime [nombre]*\n` +
-        `» *${usedPrefix}scanwaifu stop*\n` +
-        `» *${usedPrefix}scanwaifu backup* _(Subir respaldo a GitHub)_\n` +
-        `» *${usedPrefix}scanwaifu reset* _(Volver a Pág. 1)_\n` +
-        `» *${usedPrefix}resumen rw*`
+        '`Controles de ScanWaifu`\n\n' +
+        `${DIVIDER}\n\n` +
+        `» *${usedPrefix}scanwaifu start*\n> _(Continúa automático donde quedó)_\n\n` +
+        `» *${usedPrefix}scanwaifu anime [nombre]*\n> _(Escanear 1 serie específica)_\n\n` +
+        `» *${usedPrefix}scanwaifu stop*\n> _(Detener escaneo)_\n\n` +
+        `» *${usedPrefix}scanwaifu backup*\n> _(Subir respaldo a GitHub)_\n\n` +
+        `» *${usedPrefix}scanwaifu reset*\n> _(Volver a Pág. 1)_\n\n` +
+        `» *${usedPrefix}resumen rw*\n> _(Ver resumen)_\n\n` +
+        DIVIDER
       );
     } catch (e) {
       await msg.reply(`> Error en *${usedPrefix + command}*: *${e.message}*`);
