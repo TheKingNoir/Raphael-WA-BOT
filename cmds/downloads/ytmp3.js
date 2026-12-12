@@ -64,13 +64,13 @@ export default {
           thumbBuffer2 = await sharp(thumbBuffer).resize(300, 300).jpeg({ quality: 80 }).toBuffer();
         } catch {}
         mensaje = {
-          document: audioBuffer,
-          mimetype: 'audio/mpeg',
-          fileName: `${safeTitle}.mp3`,
+          audio: audioBuffer, ptt: true,
+          mimetype: 'audio/mp4',
+          fileName: `${safeTitle}.m4a`,
           ...(thumbBuffer2 ? { jpegThumbnail: thumbBuffer2 } : {})
         };
       } else {
-        mensaje = { audio: audioBuffer, fileName: `${safeTitle}.mp3`, mimetype: 'audio/mpeg' };
+        mensaje = { audio: audioBuffer, ptt: true, fileName: `${safeTitle}.m4a`, mimetype: 'audio/mp4' };
       }
 
       await sock.sendMessage(msg.chat, mensaje, { quoted: msg });
@@ -83,43 +83,11 @@ export default {
 };
 
 async function getAudioFromApis(url) {
-  const apis = [];
-  if (global.APIs?.yuki?.url) {
-    apis.push({
-      endpoint: `${global.APIs.yuki.url}/dl/youtubeplay?query=${encodeURIComponent(url)}&key=${global.APIs.yuki.key || ''}`,
-      extractor: (res) => (res?.status ? res.result?.dl : null)
-    });
-  }
-  if (global.APIs?.evogb?.url) {
-    apis.push(
-      {
-        endpoint: `${global.APIs.evogb.url}/dl/ytmp3?url=${encodeURIComponent(url)}&key=${global.APIs.evogb.key || ''}`,
-        extractor: (res) => (res?.status ? res.data?.dl : null)
-      },
-      {
-        endpoint: `${global.APIs.evogb.url}/dl/youtubeplay?query=${encodeURIComponent(url)}&type=audio&key=${global.APIs.evogb.key || ''}`,
-        extractor: (res) => (res?.status ? res.data?.dl : null)
-      }
-    );
-  }
-  if (global.APIs?.neoapis?.url) {
-    apis.push({
-      endpoint: `${global.APIs.neoapis.url}/api/downloader/ytdl?url=${encodeURIComponent(url)}&type=mp3`,
-      extractor: (res) => (res?.status ? res.data?.download : null)
-    });
-  }
-
-  for (const { endpoint, headers, extractor } of apis) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    try {
-      const res = await fetch(endpoint, { signal: controller.signal, headers }).then(r => r.json());
-      const link = extractor(res);
-      if (link) return { url: link };
-    } catch {} finally {
-      clearTimeout(timeout);
-    }
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 90000);
+  try {
+    const r = await fetch(`http://127.0.0.1:5158/api/ytmp3?url=${encodeURIComponent(url)}&apikey=arcane-master-2026`, { signal: c.signal }).then(x => x.json());
+    if (r?.status && r.result?.dl) return { url: r.result.dl };
+  } catch {} finally { clearTimeout(t); }
   return null;
 }
