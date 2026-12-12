@@ -33,7 +33,24 @@ export default {
             try { thumbBuffer = await getBuffer(videoInfo.image); } catch {}
             const vistas = (videoInfo.views || 0).toLocaleString();
             const canal = videoInfo.author?.name || 'Desconocido';
-            const infoMessage = `➩ Descargando › *${title}*\n\n> ❖ Canal › *${canal}*\n> ⴵ Duración › *${videoInfo.timestamp || 'Desconocido'}*\n> ❀ Vistas › *${vistas}*\n> ✩ Publicado › *${videoInfo.ago || 'Desconocido'}*\n> ❒ Enlace › *${url}*`;
+            const duracion = videoInfo.timestamp || "0:00";
+        const publicado = videoInfo.ago || "Desconocido";
+        const tamano = videoInfo.seconds ? ((videoInfo.seconds * 40) / 1024).toFixed(1) : "5.0";
+        const infoMessage = `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
+┊「 *Descargando Video 🪽* 」
+┊───────✧₊∘℘∘₊✧───────
+┊ *🔊 DESCRIPCIÓN:*
+┊  ${title}
+┊┈─────̇─̇─̇───────────◯◝
+┊ *👤 CANAL:* ${canal}
+┊ *👁️ VISTAS:* ${vistas}
+┊ *⬆️ PUBLICADO:* ${publicado}
+┊ *🕓 DURACION:* ${duracion} minutos.
+┊ *💾 TAMAÑO:* ${tamano} Mgbs.
+┊ *🔗 ENLACE:* ${url}
+┊ ───────✧₊∘℘∘₊✧───────
+╰────────────────────╯
+                ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©`;
             if (thumbBuffer) {
               await sock.sendMessage(msg.chat, { image: thumbBuffer, caption: infoMessage }, { quoted: msg });
             } else {
@@ -79,37 +96,11 @@ export default {
 };
 
 async function getVideoFromApis(url) {
-  const apis = [];
-  if (global.APIs?.evogb?.url) {
-    apis.push(
-      {
-        endpoint: `${global.APIs.evogb.url}/dl/ytmp4?url=${encodeURIComponent(url)}&quality=480&key=${global.APIs.evogb.key || ''}`,
-        extractor: (res) => (res?.status ? res.data?.dl : null)
-      },
-      {
-        endpoint: `${global.APIs.evogb.url}/dl/youtubeplay?query=${encodeURIComponent(url)}&type=video&quality=480&key=${global.APIs.evogb.key || ''}`,
-        extractor: (res) => (res?.status ? res.data?.dl : null)
-      }
-    );
-  }
-  if (global.APIs?.neoapis?.url) {
-    apis.push({
-      endpoint: `${global.APIs.neoapis.url}/api/downloader/ytdl?url=${encodeURIComponent(url)}&type=mp4`,
-      extractor: (res) => (res?.status ? res.data?.download : null)
-    });
-  }
-
-  for (const { endpoint, headers, extractor } of apis) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    try {
-      const res = await fetch(endpoint, { signal: controller.signal, headers }).then(r => r.json());
-      const link = extractor(res);
-      if (link) return { url: link };
-    } catch {} finally {
-      clearTimeout(timeout);
-    }
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 90000);
+  try {
+    const r = await fetch(`http://127.0.0.1:5158/api/ytmp4?url=${encodeURIComponent(url)}&quality=480&apikey=arcane-master-2026`, { signal: c.signal }).then(x => x.json());
+    if (r?.status && r.result?.dl) return { url: r.result.dl };
+  } catch {} finally { clearTimeout(t); }
   return null;
 }
