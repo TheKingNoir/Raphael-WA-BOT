@@ -34,7 +34,11 @@ export default {
             const vistas = (videoInfo.views || 0).toLocaleString();
             const canal = videoInfo.author?.name || 'Desconocido';
             const duracion = videoInfo.timestamp || "0:00";
-        const publicado = videoInfo.ago || "Desconocido";
+        const rawAgo = String(videoInfo.ago || "").trim();
+        const mAgo = rawAgo.match(/(\d+)\s*(years?|yrs?|y|months?|mos?|mo|weeks?|wks?|w|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/i);
+        const uKey = mAgo ? mAgo[2].toLowerCase() : "";
+        const uMap = { y: ["año", "años"], yr: ["año", "años"], yrs: ["año", "años"], year: ["año", "años"], years: ["año", "años"], mo: ["mes", "meses"], mos: ["mes", "meses"], month: ["mes", "meses"], months: ["mes", "meses"], w: ["semana", "semanas"], wk: ["semana", "semanas"], wks: ["semana", "semanas"], week: ["semana", "semanas"], weeks: ["semana", "semanas"], d: ["día", "días"], day: ["día", "días"], days: ["día", "días"], h: ["hora", "horas"], hr: ["hora", "horas"], hrs: ["hora", "horas"], hour: ["hora", "horas"], hours: ["hora", "horas"], m: ["minuto", "minutos"], min: ["minuto", "minutos"], mins: ["minuto", "minutos"], minute: ["minuto", "minutos"], minutes: ["minuto", "minutos"], s: ["segundo", "segundos"], sec: ["segundo", "segundos"], secs: ["segundo", "segundos"], second: ["segundo", "segundos"], seconds: ["segundo", "segundos"] };
+        const publicado = mAgo && uMap[uKey] ? "Hace " + mAgo[1] + " " + uMap[uKey][mAgo[1] === "1" ? 0 : 1] + "." : (rawAgo || "Desconocido");
         const tamano = videoInfo.seconds ? ((videoInfo.seconds * 40) / 1024).toFixed(1) : "5.0";
         const infoMessage = `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
 ┊「 *Descargando Video 🪽* 」

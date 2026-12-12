@@ -7,7 +7,7 @@ async function getVideoInfo(query, videoMatch) {
   if (!search?.all?.length) return null;
   const videoInfo = videoMatch
     ? search.videos.find(v => v.videoId === videoMatch[1]) || search.all[0]
-    : search.all[0];
+    : (search.videos?.[0] || search.all[0]);
   return videoInfo || null;
 }
 
@@ -40,13 +40,17 @@ export default {
       let title = 'audio';
       let videoInfo = null;
 
+      for (let i = 0; i < 2 && !videoInfo; i++) {
       try {
         videoInfo = await getVideoInfo(query, videoMatch);
         if (videoInfo) {
           url = videoInfo.url || query;
-          title = videoInfo.title || 'audio';
+          title = videoInfo.title || "audio";
         }
-      } catch {}
+      } catch (e) {
+        console.error("[YTS RETRY " + (i + 1) + "]", e.message);
+      }
+    }
 
       // Lanzar la descarga de la API EN PARALELO mientras se envía la portada
       const audioPromise = getAudioFromApis(url);
@@ -58,7 +62,11 @@ export default {
           const vistas = (videoInfo.views || 0).toLocaleString();
           const canal = videoInfo.author?.name || 'Desconocido';
           const duracion = videoInfo.timestamp || "0:00";
-        const publicado = videoInfo.ago || "Desconocido";
+        const rawAgo = String(videoInfo.ago || "").trim();
+        const mAgo = rawAgo.match(/(\d+)\s*(years?|yrs?|y|months?|mos?|mo|weeks?|wks?|w|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/i);
+        const uKey = mAgo ? mAgo[2].toLowerCase() : "";
+        const uMap = { y: ["año", "años"], yr: ["año", "años"], yrs: ["año", "años"], year: ["año", "años"], years: ["año", "años"], mo: ["mes", "meses"], mos: ["mes", "meses"], month: ["mes", "meses"], months: ["mes", "meses"], w: ["semana", "semanas"], wk: ["semana", "semanas"], wks: ["semana", "semanas"], week: ["semana", "semanas"], weeks: ["semana", "semanas"], d: ["día", "días"], day: ["día", "días"], days: ["día", "días"], h: ["hora", "horas"], hr: ["hora", "horas"], hrs: ["hora", "horas"], hour: ["hora", "horas"], hours: ["hora", "horas"], m: ["minuto", "minutos"], min: ["minuto", "minutos"], mins: ["minuto", "minutos"], minute: ["minuto", "minutos"], minutes: ["minuto", "minutos"], s: ["segundo", "segundos"], sec: ["segundo", "segundos"], secs: ["segundo", "segundos"], second: ["segundo", "segundos"], seconds: ["segundo", "segundos"] };
+        const publicado = mAgo && uMap[uKey] ? "Hace " + mAgo[1] + " " + uMap[uKey][mAgo[1] === "1" ? 0 : 1] + "." : (rawAgo || "Desconocido");
         const tamano = videoInfo.seconds ? ((videoInfo.seconds * 16) / 1024).toFixed(1) : "1.0";
         const infoMessage = `╭┈──̇─̇─̇──────────̇─̇─̇──◯◝
 ┊「 *Descargando Audio 🪽* 」
@@ -75,12 +83,21 @@ export default {
 ┊ ───────✧₊∘℘∘₊✧───────
 ╰────────────────────╯
                 ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©`;
-          if (thumbBuffer) {
+          let sent = false;
+        if (thumbBuffer) {
+          try {
             await sock.sendMessage(msg.chat, { image: thumbBuffer, caption: infoMessage }, { quoted: msg });
-          } else {
-            await sock.sendMessage(msg.chat, { text: infoMessage }, { quoted: msg });
+            sent = true;
+          } catch (imgErr) {
+            console.error("[YT CARD IMG ERROR]", imgErr.message);
           }
-        } catch {}
+        }
+        if (!sent) {
+          await sock.sendMessage(msg.chat, { text: infoMessage }, { quoted: msg });
+        }
+      } catch (cardErr) {
+        console.error("[YT CARD ERROR]", cardErr.message);
+      }
       }
 
       const audio = await audioPromise;
