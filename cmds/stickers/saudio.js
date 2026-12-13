@@ -1,4 +1,3 @@
-cat << 'EOF' > /root/Raphael-WA-BOT/cmds/stickers/saudio.js
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs';
@@ -150,27 +149,22 @@ function isAnimatedWebp(buf) {
   return buf.indexOf(Buffer.from('ANIM')) !== -1 || buf.indexOf(Buffer.from('ANMF')) !== -1;
 }
 
+if (!proto.Message.__asPatched) {
+  proto.Message.__asPatched = true;
+  const oM = proto.Message.encode.bind(proto.Message);
+  proto.Message.encode = (m, w) => { w = oM(m, w); if (m?.audioStickerMessage?.message) { w.uint32(1074).fork().uint32(10).fork(); proto.Message.encode(m.audioStickerMessage.message, w); w.ldelim().ldelim(); } return w; };
+  const oS = proto.Message.StickerMessage.encode.bind(proto.Message.StickerMessage);
+  proto.Message.StickerMessage.encode = (m, w) => { w = oS(m, w); if (m?.audioMessage) { w.uint32(210).fork(); proto.Message.AudioMessage.encode(m.audioMessage, w); w.ldelim(); } return w; };
+  const oC = proto.ContextInfo.encode.bind(proto.ContextInfo);
+  proto.ContextInfo.encode = (m, w) => { w = oC(m, w); if (m?.mediaDomainInfo) { const d = m.mediaDomainInfo; w.uint32(594).fork(); if (d.mediaKeyDomain != null) w.uint32(8).int32(1); if (d.e2EeMediaKey) w.uint32(18).bytes(d.e2EeMediaKey); w.ldelim(); } return w; };
+}
 async function sendAudioSticker(sock, jid, stBuf, auBuf, isAnimated, seconds) {
-  const stMedia = await prepareWAMessageMedia(
-    { sticker: stBuf, mimetype: 'image/webp', isAnimated, width: 64, height: 64 },
-    { upload: sock.waUploadToServer, jid }
-  );
-  const auMedia = await prepareWAMessageMedia(
-    { audio: auBuf, mimetype: 'audio/ogg; codecs=opus', seconds: seconds || 5 },
-    { upload: sock.waUploadToServer, jid }
-  );
-  auMedia.audioMessage.contextInfo = {
-    mediaDomainInfo: { mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE', e2EeMediaKey: auMedia.audioMessage.mediaKey }
-  };
-  Object.assign(stMedia.stickerMessage, {
-    width: 64, height: 64, stickerSentTs: Date.now(),
-    isLottie: false, isAvatar: false, isAiSticker: false, premium: 0,
-    contextInfo: { mediaDomainInfo: { mediaKeyDomain: 'MEDIA_KEY_DOMAIN_E2EE', e2EeMediaKey: stMedia.stickerMessage.mediaKey } },
-    audioMessage: auMedia.audioMessage
-  });
-  const waMsg = proto.Message.fromObject({
-    audioStickerMessage: { message: { stickerMessage: stMedia.stickerMessage } }
-  });
+  const st = await prepareWAMessageMedia({ sticker: stBuf, mimetype: "image/webp", isAnimated, width: 64, height: 64 }, { upload: sock.waUploadToServer, jid });
+  const au = await prepareWAMessageMedia({ audio: auBuf, mimetype: "audio/ogg; codecs=opus", seconds: seconds || 5 }, { upload: sock.waUploadToServer, jid });
+  const ac = proto.ContextInfo.create({}); ac.mediaDomainInfo = { mediaKeyDomain: 1, e2EeMediaKey: au.audioMessage.mediaKey }; au.audioMessage.contextInfo = ac;
+  const sc = proto.ContextInfo.create({}); sc.mediaDomainInfo = { mediaKeyDomain: 1, e2EeMediaKey: st.stickerMessage.mediaKey };
+  Object.assign(st.stickerMessage, { width: 64, height: 64, stickerSentTs: Date.now(), isLottie: false, isAvatar: false, isAiSticker: false, contextInfo: sc, audioMessage: au.audioMessage });
+  const waMsg = proto.Message.create({}); waMsg.audioStickerMessage = { message: proto.Message.create({ stickerMessage: st.stickerMessage }) };
   await sock.relayMessage(jid, waMsg, {});
 }
 
@@ -266,4 +260,3 @@ export default {
     );
   }
 };
-EOF
