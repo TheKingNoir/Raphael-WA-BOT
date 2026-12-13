@@ -11,7 +11,7 @@ export const commands = {
       { name: "buy", alias: ["buy", "comprar"], uso: "_(objeto)_", desc: "Comprar objetos de la tienda." },
       { name: "inventario", alias: ["inv", "inventario"], uso: "_(pagina)_", desc: "Ver tu inventario en el bot." },
       { name: "heal", alias: ["heal", "curar", "pocion", "potion"], uso: "", desc: "Curar salud para salir de aventuras." },
-      { name: "invoke", alias: ["ritual", "invoke", "invocar"], uso: "", desc: "Hacer ritos de invocación." },
+      { name: "invoke", alias: ["ritual", "invoke"], uso: "", desc: "Hacer ritos de invocación." },
       { name: "einfo", alias: ["economyinfo", "einfo"], uso: "", desc: "Ver tus tiempos de espera." },
       { name: "coinflip", alias: ["cf", "flip"], uso: "_(cantidad / face|cross)_", desc: "Apostar coins en un cara o cruz." },
       { name: "casino", alias: ["apostar", "casino"], uso: "_(cantidad)_", desc: "Apostar coins en el casino." },
@@ -152,6 +152,7 @@ export const commands = {
       { name: "setpackdesc", alias: ["setstickerpackdesc", "setpackdesc", "packdesc"], uso: "_(nombre / desc)_", desc: "Establecer la descripción de un paquete de stickers." },
       { name: "setpackprivate", alias: ["setpackprivate", "setpackpriv", "packprivate"], uso: "_(nombre)_", desc: "Establecer un paquete de stickers como privado." },
       { name: "setpackpublic", alias: ["setpackpublic", "setpackpub", "packpublic"], uso: "_(nombre)_", desc: "Establecer un paquete de stickers como público." },
+      { name: "saudio", alias: ["saudio", "stickeraudio"], uso: "", desc: "Hacer un sticker con sonido." },
     ],
   },
   utils: {
@@ -212,6 +213,7 @@ export const commands = {
       { name: "msgcount", alias: ["count", "mensajes"], uso: "_(mencion / dias)_", desc: "Obtener el conteo de mensajes de un usuario." },
       { name: "topcount", alias: ["topcount", "topmensajes"], uso: "_(dias)_", desc: "Ver el top de usuarios con más mensajes en el grupo." },
       { name: "topinactive", alias: ["topinactive", "topinactivos"], uso: "_(dias)_", desc: "Ver el top de usuarios más inactivos del grupo." },
+      { name: "invocar", alias: ["invocar"], uso: "", desc: "Hacer lista con mención de todos los miembros del grupo." },
     ],
   },
   nsfw: {
