@@ -282,7 +282,7 @@ export const defSets = {
   nameid: 'ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 BOT ᶜʰᵃⁿⁿᵉˡ',
   type: 'Owner',
   link: 'https://raphaelbot.com/',
-  banner: 'https://files.yuki-wabot.my.id/cdn/zBRhw9PW.jpeg',
+  banner: 'TU_NUEVA_URL',
   currency: 'coins',
   namebot: ' ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥-𝐁𝐎𝐓 🪽',
   botname: ' ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥-𝐁𝐎𝐓 🪽',
