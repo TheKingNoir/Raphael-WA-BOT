@@ -44,6 +44,10 @@ export default {
         : 'Casadx con';
 
     const desc = user2.description ? `\n${user2.description}` : '';
+    let bffList = [];
+    try { const raw = Array.isArray(user2.bff) ? user2.bff : JSON.parse(user2.bff || '[]'); if (Array.isArray(raw)) bffList = raw.map(x => typeof x === 'string' ? { jid: x, emoji: '☁' } : x).filter(x => x?.jid).slice(0, 3); } catch {}
+    const bffMentions = bffList.map(b => b.jid);
+    const bffLines = bffList.length ? bffList.map(b => `${b.emoji || '☁'} @${b.jid.split('@')[0]}`).join('\n') : '☁ Ninguno';
     const pasatiempo = user2.pasatiempo || 'No definido';
     const exp = Number(user2.exp) || 0;
     const nivel = Math.max(0, Math.floor(Number(user2.level) || 0));
@@ -94,6 +98,9 @@ export default {
 ⚥ Género › *${genero}*
 ♡ ${estadoCivil} › *${pareja}*
 
+*Mejores Amigos:*
+${bffLines}
+
 ✿ Nivel › *${nivel}*
 ❀ Experiencia › *${exp.toLocaleString()}*
 ➨ Progreso › *${progreso} => ${xp}* _(${porcentaje}%)_
@@ -105,9 +112,9 @@ export default {
 ❒ Comandos ejecutados › *${comandos.toLocaleString()}*`;
 
       try {
-        await sock.sendMessage(msg.chat, { image: { url: perfil }, caption: profileText }, { quoted: msg });
+        await sock.sendMessage(msg.chat, { image: { url: perfil }, caption: profileText, mentions: bffMentions }, { quoted: msg });
       } catch {
-        await sock.sendMessage(msg.chat, { text: profileText }, { quoted: msg });
+        await sock.sendMessage(msg.chat, { text: profileText, mentions: bffMentions }, { quoted: msg });
       }
     } catch (e) {
       return msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);

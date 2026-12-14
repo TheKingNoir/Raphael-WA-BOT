@@ -568,8 +568,10 @@ export function initDB() {
       pendingTickets TEXT DEFAULT '{}',
       favorite TEXT DEFAULT '',
       lastVote INTEGER DEFAULT 0,
-      claimMessage TEXT DEFAULT ''
+      claimMessage TEXT DEFAULT '',
+    bff TEXT DEFAULT '[]'
     )`);
+try { db.exec("ALTER TABLE users ADD COLUMN bff TEXT DEFAULT '[]'"); } catch {}
   db.exec(`
     CREATE TABLE IF NOT EXISTS chats (
       id TEXT PRIMARY KEY,

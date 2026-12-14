@@ -95,6 +95,9 @@ export const commands = {
     name: '`𝐏𝐄𝐑𝐅𝐈𝐋`',
     desc: 'Comandos de *Perfil* para personalizar tu cuenta.',
     cmds: [
+      { alias: ['bffadd', 'addbff'], uso: '@usuario [emoji]', desc: 'Añade un mejor amigo a tu perfil (máx. 3).' },
+      { alias: ['delbff', 'bffdel'], uso: '<1|2|3>', desc: 'Elimina un mejor amigo de tu perfil.' },
+      { alias: ['bffemoji', 'setbffemoji'], uso: '<1|2|3> <emoji>', desc: 'Cambia el emoji de un mejor amigo en tu perfil.' },
       { name: "profile", alias: ["profile", "perfil"], uso: "_(mencion)_", desc: "Ver tu perfil o el de un usuario." },
       { name: "afk", alias: ["afk"], uso: "_(reason)_", desc: "Activar el modo AFK para que el bot avise cuando te mencionen." },
       { name: "level", alias: ["level", "lvl"], uso: "_(mencion)_", desc: "Ver tu nivel y experiencia actual." },
