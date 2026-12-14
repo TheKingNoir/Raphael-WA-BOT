@@ -55,8 +55,7 @@ export default {
         allowAwaitOutsideFunction: true,
         sourceType: 'module'
       });
-      if (err) _syntax = '
-```' + err + '```\n\n';
+      if (err) _syntax = '```' + err + '```\n\n';
       _return = e;
       await msg.react('✖️');
     } finally {
