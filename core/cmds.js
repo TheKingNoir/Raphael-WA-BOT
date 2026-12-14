@@ -111,6 +111,23 @@ export const commands = {
       { name: "divorce", alias: ["divorce"], uso: "", desc: "Divorciarte de tu pareja." },
     ],
   },
+  owner: {
+    name: '`𝐎𝐖𝐍𝐄𝐑`',
+    desc: 'Comandos exclusivos de *Owner* para administrar el bot.',
+    cmds: [
+      { name: "darchar", alias: ["darchar", "darwaifu"], uso: "_(mencion / personaje)_", desc: "Entregar un personaje libre a un usuario." },
+      { name: "addcoin", alias: ["addcoin", "addcoins"], uso: "_(mencion / cantidad)_", desc: "Agregar coins a un usuario." },
+      { name: "delcoin", alias: ["delcoin", "delcoins"], uso: "_(mencion / cantidad)_", desc: "Quitar coins a un usuario." },
+      { name: "scanwaifu start", alias: ["scanwaifu start"], uso: "_(pág) (inicio)_", desc: "Continuar escaneo o iniciar en páginas personalizadas." },
+      { name: "scanwaifu anime", alias: ["scanwaifu anime"], uso: "_(nombre)_", desc: "Escanear 1 serie específica." },
+      { name: "scanwaifu stop", alias: ["scanwaifu stop"], uso: "", desc: "Detener el escaneo activo." },
+      { name: "scanwaifu backup", alias: ["scanwaifu backup"], uso: "", desc: "Subir respaldo de personajes a GitHub." },
+      { name: "scanwaifu reset", alias: ["scanwaifu reset"], uso: "", desc: "Volver el puntero del escáner a la Pág. 1." },
+      { name: "resumen rw", alias: ["resumen rw"], uso: "", desc: "Ver el resumen y controles de RollWaifu." },
+      { name: "restart", alias: ["restart"], uso: "", desc: "Reiniciar el bot." },
+      { name: "update", alias: ["update"], uso: "", desc: "Actualizar el bot desde GitHub." },
+    ],
+  },
   sockets: {
     name: '`𝐒𝐎𝐂𝐊𝐄𝐓𝐒`',
     desc: 'Comandos de *Sockets* para configurar y gestionar el bot.',

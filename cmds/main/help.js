@@ -29,6 +29,7 @@ const aliasMap = {
   group: ['group', 'grupo'],
   nsfw: ['nsfw', '+18'],
   anime: ['anime', 'reacciones'],
+  owner: ['owner', 'dueño', 'creador'],
 };
 
 function normalize(text = '') {
