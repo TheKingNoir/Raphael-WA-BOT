@@ -30,7 +30,7 @@ export default {
       '⛷️ Esquí', '🎿 Snowboard', '🤿 Buceo', '🏹 Tiro al blanco', '🧭 Orientación',
       '🏇 Equitación', '🎨 Pintura', '📊 Invertir', '🌡️ Meteorología', '🔍 Investigar',
       '💄 Maquillaje', '💇‍♂️ Peluquería', '🛌 Dormir', '🍺 Cervecería', '🪓 Carpintería',
-      '🧪 Experimentos', '📻 Radioafición', '🗺️ Geografía', '💎 Joyería', '🗣️ Chisme', 'Otro 🌟'
+      '🧪 Experimentos', '📻 Radioafición', '🗺️ Geografía', '💎 Joyería', '🗣️ Chisme','🎩 Perseguir Gordas', 'Otro 🌟'
     ];
 
     if (!input) {
