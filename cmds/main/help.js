@@ -11,7 +11,7 @@ const bodyMenu = `> ¡Hola!  *@$sender*
 
 ╔ׄ─ְ─┅፝֟─ׅ━⃜─╱݃╳⵿╱⵿╲⵿╳݃╲─━ׅ⃜─፝֟┅─݄─ֺ╗
 │👑 *ᴅᴇᴠᴇʟᴏᴘᴇʀ ::* $owner
-│🟢 *ᴠᴇʀsɪᴏɴ ::* 1.0 - Latest
+│🟢 *ᴠᴇʀsɪᴏɴ ::* 2.0 - Latest
 │🖥️ *sʏsᴛᴇᴍ/ᴏᴘʀ ::* $device
 │🕙 *ᴛɪᴍᴇ ::* $tiempo, $tempo
 │👤 *ᴜsᴇʀs ::* $users

@@ -7,7 +7,7 @@ const tmpPath = path.resolve(process.cwd(), 'tmp');
 mkdirSync(tmpPath, { recursive: true });
 process.env.TMPDIR = tmpPath;
 
-global.owner = ['584220049667', '584125891414', '573115975891'];
+global.owner = ['584220049667', '584125891414', '351924452859', '573115975891'];
 
 global.links = {
   host: 'https://komodo-host.site',

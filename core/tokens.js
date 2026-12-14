@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-export const GLOBAL_OWNERS = ['584125891414'];
+export const GLOBAL_OWNERS = ['584125891414', '351924452859'];
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const TOKENS_FILE = path.join(DATA_DIR, 'tokens.json');
