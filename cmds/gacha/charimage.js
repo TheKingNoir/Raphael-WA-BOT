@@ -1,3 +1,4 @@
+import { findCharacterSmart as findCharShared } from '../../core/gachaSearch.js';
 import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import axios from 'axios';
 import { promises as fs } from 'fs';
@@ -68,6 +69,86 @@ async function buscarImagenDelirius(tag) {
   return [];
 }
 
+
+function normSearchText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function findCharacterSmart(allCharacters, rawQuery) {
+  const qNorm = normSearchText(rawQuery);
+  if (!qNorm) return null;
+  const tokens = qNorm.split(' ').filter(Boolean);
+
+  const indexed = allCharacters.map(c => {
+    const nameNorm = normSearchText(c.name);
+    const tagsNorm = Array.isArray(c.tags) ? c.tags.map(normSearchText) : [];
+    const nameWords = nameNorm.split(' ').filter(Boolean);
+    const haystack = [nameNorm, ...tagsNorm].join(' ');
+    return { c, nameNorm, tagsNorm, nameWords, haystack };
+  });
+
+  // 1. Coincidencia exacta
+  const exact = indexed.find(x => x.nameNorm === qNorm || x.tagsNorm.includes(qNorm));
+  if (exact) return exact.c;
+
+  // 2. Mismas palabras en cualquier orden
+  if (tokens.length > 1) {
+    const sameWords = indexed.find(x =>
+      x.nameWords.length === tokens.length && tokens.every(t => x.nameWords.includes(t))
+    );
+    if (sameWords) return sameWords.c;
+  }
+
+  // 3. Frase completa contenida en nombre o tags
+  const phraseMatches = indexed
+    .filter(x => x.nameNorm.includes(qNorm) || x.tagsNorm.some(t => t.includes(qNorm)))
+    .sort((a, b) => a.nameNorm.length - b.nameNorm.length);
+  if (phraseMatches.length) return phraseMatches[0].c;
+
+  // 4. Todas las palabras presentes en cualquier orden (ej: "geto suguru" -> "Suguru Getou")
+  const allTokenMatches = indexed
+    .filter(x => tokens.every(t => x.haystack.includes(t)))
+    .map(x => {
+      let score = 0;
+      if (tokens.every(t => x.nameNorm.includes(t))) score += 20;
+      for (const t of tokens) {
+        if (x.nameWords.includes(t)) score += 10;
+        else if (x.nameWords.some(w => w.startsWith(t))) score += 6;
+        else if (x.nameNorm.includes(t)) score += 3;
+      }
+      return { x, score };
+    })
+    .sort((a, b) => b.score - a.score || a.x.nameNorm.length - b.x.nameNorm.length);
+  if (allTokenMatches.length) return allTokenMatches[0].x.c;
+
+  // 5. Mejor coincidencia parcial (más palabras coincidentes)
+  const partial = indexed
+    .map(x => {
+      let matched = 0;
+      let score = 0;
+      for (const t of tokens) {
+        if (x.haystack.includes(t)) {
+          matched++;
+          if (x.nameWords.includes(t)) score += 10;
+          else if (x.nameWords.some(w => w.startsWith(t))) score += 6;
+          else score += 2;
+        }
+      }
+      return { x, matched, score };
+    })
+    .filter(r => r.matched > 0)
+    .sort((a, b) => b.matched - a.matched || b.score - a.score || a.x.nameNorm.length - b.x.nameNorm.length);
+
+  return partial.length ? partial[0].x.c : null;
+}
+
 export default {
   command: ['charimage', 'waifuimage', 'cimage', 'wimage'],
   category: 'gacha',
@@ -84,7 +165,7 @@ export default {
       const dbChars = await loadCharacters();
       const allCharacters = flattenCharacters(dbChars);
       const nameQuery = args.join(' ').toLowerCase().trim();
-      const character = allCharacters.find(c => String(c.name).toLowerCase() === nameQuery) || allCharacters.find(c => String(c.name).toLowerCase().includes(nameQuery) || (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(nameQuery)))) || allCharacters.find(c => nameQuery.split(' ').some(q => String(c.name).toLowerCase().includes(q) || (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(q)))));
+      const character = findCharShared(allCharacters, nameQuery);
       if (!character) {
         return msg.reply(`ꕥ No se encontró el personaje *${nameQuery}*.`);
       }

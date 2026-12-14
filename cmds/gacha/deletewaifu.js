@@ -1,3 +1,4 @@
+import { findCharacterSmart } from '../../core/gachaSearch.js';
 import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import { promises as fs } from 'fs';
 import db from '#db';
@@ -34,7 +35,7 @@ export default {
       const inputName = args.join(' ').toLowerCase().trim();
       const structure = await loadCharacters();
       const allCharacters = flattenCharacters(structure);
-      const character = allCharacters.find(c => String(c.name).toLowerCase() === inputName);
+      const character = findCharacterSmart(allCharacters, inputName, { strict: true });
       if (!character) {
         return msg.reply(`ꕥ No se ha encontrado ningún personaje con el nombre *${inputName}*\n> Puedes sugerirlo usando *${usedPrefix}suggest personaje ${inputName}*`);
       }

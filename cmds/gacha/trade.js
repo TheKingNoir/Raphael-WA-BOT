@@ -1,3 +1,4 @@
+import { findCharacterSmart } from '../../core/gachaSearch.js';
 import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import { promises as fs } from 'fs';
 import db from '#db';
@@ -111,7 +112,7 @@ export default {
 
       const json = await loadCharacters();
       const all = flattenCharacters(json);
-      const findId = (name) => all.find((c) => String(c.name).toLowerCase() === name)?.id;
+      const findId = (name) => findCharacterSmart(all, name, { strict: true })?.id;
       const idA = findId(nameA);
       const idB = findId(nameB);
       if (!idA || !idB) {

@@ -1,3 +1,4 @@
+import { findSaleIdSmart } from '../../core/gachaSearch.js';
 import db from '#db';
 
 export default {
@@ -17,7 +18,7 @@ export default {
     try {
       if (!chat.sales || typeof chat.sales !== 'object') chat.sales = {};
       const nameRemove = args.join(' ').trim().toLowerCase();
-      const idRemove = Object.keys(chat.sales).find(id => (chat.sales[id]?.name || '').toLowerCase() === nameRemove);
+      const idRemove = findSaleIdSmart(chat.sales, nameRemove);
       if (!idRemove || chat.sales[idRemove].user !== userId) {
         return msg.reply(`ꕥ El personaje *${args.join(' ')}* no está a la venta por ti.`);
       }

@@ -1,3 +1,4 @@
+import { findCharacterSmart } from '../../core/gachaSearch.js';
 import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import { promises as fs } from 'fs';
 import db from '#db';
@@ -30,7 +31,7 @@ export default {
       const structure = await loadCharacters();
       const allCharacters = flattenCharacters(structure);
       const name = args.join(' ').toLowerCase().trim();      
-      const character = allCharacters.find(c => String(c.name).toLowerCase() === name) || allCharacters.find(c => String(c.name).toLowerCase().includes(name) || (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(name)))) || allCharacters.find(c => name.split(' ').some(q => String(c.name).toLowerCase().includes(q) || (Array.isArray(c.tags) && c.tags.some(tag => tag.toLowerCase().includes(q)))));      
+      const character = findCharacterSmart(allCharacters, name);
       if (!character) return msg.reply(`ꕥ No se encontró el personaje *${name}*.`);      
       const isClaimed = user.characters.includes(character.id);
       if (!isClaimed) return msg.reply(`ꕥ El personaje *${character.name}* no está reclamado por ti.`);

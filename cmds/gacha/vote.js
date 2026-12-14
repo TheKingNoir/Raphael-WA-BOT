@@ -1,3 +1,4 @@
+import { findCharacterSmart, extractQuotedCharacterName } from '../../core/gachaSearch.js';
 import { loadCharacters as loadCharactersCached } from '../../core/charactersCache.js';
 import { promises as fs } from 'fs';
 import db from '#db';
@@ -41,11 +42,11 @@ export default {
         if (seconds > 0 || timeText === '') timeText += `${seconds} segundo${seconds !== 1 ? 's' : ''}`;
         return msg.reply(`ꕥ Debes esperar *${timeText.trim()}* para usar *${command}* de nuevo.`);
       }      
-      const name = args.join(' ').trim();
+      const name = args.join(' ').trim() || extractQuotedCharacterName(msg);
       if (!name) return msg.reply('❀ Debes especificar un personaje para votarlo.');
       const structure = await loadCharacters();
       const allCharacters = flattenCharacters(structure);
-      const character = allCharacters.find(c => c.name.toLowerCase() === name.toLowerCase());      
+      const character = findCharacterSmart(allCharacters, name);      
       if (!character) {
         return msg.reply(`ꕥ Personaje no encontrado. Asegúrate de que el nombre esté correcto.`);
       }      
