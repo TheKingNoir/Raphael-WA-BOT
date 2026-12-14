@@ -5,7 +5,9 @@ import db from '#db';
 
 const DEFAULT_SEPARATOR = '┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭ׄ ┄꯭┄';
 
-const bodyMenu = `> ¡Hola! *@$sender*, Soy $namebot y aquí te dejo mi lista de comandos.
+const bodyMenu = `> ¡Hola!  *@$sender*
+> Soy  $namebot
+> Aquí tienes mis comandos:
 
 ╔ׄ─ְ─┅፝֟─ׅ━⃜─╱݃╳⵿╱⵿╲⵿╳݃╲─━ׅ⃜─፝֟┅─݄─ֺ╗
 │👑 *ᴅᴇᴠᴇʟᴏᴘᴇʀ ::* $owner
@@ -142,19 +144,18 @@ export default {
 
       let linkPreview = undefined;
       if (!isVideo && link && banner) {
-        linkPreview = await prepareWAMessageMedia(
-          { image: { url: banner } },
-          { upload: sock.waUploadToServer, mediaTypeOverride: 'thumbnail-link' }
-        )
-          .then(({ imageMessage }) => ({
-            'canonical-url': link,
-            'matched-text': link,
-            title: botname,
-            description: `Creado Por: 𝗔̵⵿ܺ͟ꓤ࠘̈𝗘̸̶̿͞𝗦⃫̸⃜.  𝚯̶̷̸𖫲𝗟̶𝖨꯭̽ؓۜ𝗠⃫͇֣𝗣ۚ𝗨⃪̤𝖲̶ © ²⁰²⁶`,
-            jpegThumbnail: imageMessage?.jpegThumbnail ? Buffer.from(imageMessage.jpegThumbnail) : undefined,
-            highQualityThumbnail: imageMessage || undefined
-          }))
-          .catch(() => undefined);
+        const _imgBuf = await fetch(banner).then(r => r.arrayBuffer()).then(b => Buffer.from(b)).catch(() => null);
+  linkPreview = _imgBuf ? await prepareWAMessageMedia(
+    { image: _imgBuf },
+    { upload: sock.waUploadToServer, mediaTypeOverride: "thumbnail-link" }
+  ).then(({ imageMessage }) => ({
+    "canonical-url": link,
+    "matched-text": link,
+    title: botname,
+    description: "Creado Por: A̷R̷E̷S̷  O̷L̷I̷M̷P̷U̷S̷ © ²⁰²⁶",
+    jpegThumbnail: _imgBuf,
+    highQualityThumbnail: imageMessage || undefined
+  })).catch(() => undefined) : undefined;
       }
 
       await sock.sendMessage(

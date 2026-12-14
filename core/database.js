@@ -282,7 +282,7 @@ export const defSets = {
   nameid: 'ᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 BOT ᶜʰᵃⁿⁿᵉˡ',
   type: 'Owner',
   link: 'https://raphaelbot.com/',
-  banner: 'TU_NUEVA_URL',
+  banner: 'https://files.catbox.moe/wo3o4r.jpeg',
   currency: 'coins',
   namebot: ' ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥-𝐁𝐎𝐓 🪽',
   botname: ' ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥-𝐁𝐎𝐓 🪽',
