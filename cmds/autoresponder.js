@@ -124,6 +124,7 @@ export async function before({ msg, sock }) {
       })
     });
     const data = await res.json();
+      if (!data?.ok || !data?.reply) console.error('[Autoresponder] API sin respuesta:', res.status, JSON.stringify(data).slice(0, 200));
     if (data?.ok && data.reply) {
       let rawReply = String(data.reply).replace(/^\s*\[[^\]]+\]\s*:\s*/i, '').trim();
 

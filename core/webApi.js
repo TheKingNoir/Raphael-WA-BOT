@@ -1,3 +1,8 @@
+import subAiFs from 'fs';
+const SUB_AI_FILE = './data/subbot_ai.json';
+const loadSubAI = () => { try { const d = JSON.parse(subAiFs.readFileSync(SUB_AI_FILE, 'utf8')); return { disabled: d.disabled || {}, profiles: d.profiles || {} }; } catch { return { disabled: {}, profiles: {} }; } };
+const saveSubAI = (d) => { try { subAiFs.mkdirSync('./data', { recursive: true }); } catch {} subAiFs.writeFileSync(SUB_AI_FILE, JSON.stringify(d, null, 2)); };
+
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -332,6 +337,8 @@ async function handleRequest(req, res) {
       const botJid = `${clean}@s.whatsapp.net`;
       const dbCfg = db.getSettings(botJid) || {};
       const tokenCfg = getSubbotConfig(clean);
+        const subAiRead = loadSubAI();
+        const aiProf = subAiRead.profiles[clean] || {};
 
       const dbPrefix = Array.isArray(dbCfg.prefix)
         ? (dbCfg.prefix[0] || '')
@@ -349,7 +356,10 @@ async function handleRequest(req, res) {
           menuImage: dbCfg.banner || tokenCfg.menuImage || '',
           menuCmdIcon: tokenCfg.menuCmdIcon || '✨',
           menuDescIcon: tokenCfg.menuDescIcon || '☞︎',
-          menuSeparator: tokenCfg.menuSeparator !== undefined ? tokenCfg.menuSeparator : DEFAULT_SEPARATOR
+          menuSeparator: tokenCfg.menuSeparator !== undefined ? tokenCfg.menuSeparator : DEFAULT_SEPARATOR,
+                aiName: aiProf.name || '',
+                aiPrompt: aiProf.prompt || '',
+                aiDisabled: Boolean(subAiRead.disabled[clean])
         }
       });
     }
@@ -406,6 +416,11 @@ async function handleRequest(req, res) {
     const up = changeTokenNumber(oldC, newC, tokenCode);
     await stopSubbot(oldC, { deleteSession: true }).catch(() => {});
     webPairings.delete(oldC);
+            const subAiMove = loadSubAI();
+            let aiMoved = false;
+            if (subAiMove.profiles[oldC]) { subAiMove.profiles[newC] = subAiMove.profiles[oldC]; delete subAiMove.profiles[oldC]; aiMoved = true; }
+            if (subAiMove.disabled[oldC]) { subAiMove.disabled[newC] = subAiMove.disabled[oldC]; delete subAiMove.disabled[oldC]; aiMoved = true; }
+            if (aiMoved) saveSubAI(subAiMove);
     return sendJson(res, 200, { ok: true, oldPhone: oldC, newPhone: newC, remaining: formatRemaining(up.expiresAt), message: 'Número cambiado conservando tu PIN, tiempo y personalización.' });
   } catch (e) { return sendJson(res, 400, { ok: false, message: e.message || 'Error al cambiar número.' }); }
 }
@@ -417,7 +432,9 @@ async function handleRequest(req, res) {
         menuImage,
         menuCmdIcon,
         menuDescIcon,
-        menuSeparator
+        menuSeparator,
+            aiName,
+            aiPrompt
       } = await readBody(req);
       const clean = normalizeSubbotPhone(phone);
       if (!clean) {
@@ -447,11 +464,20 @@ async function handleRequest(req, res) {
         menuSeparator
       });
       syncConfigToSqlite(clean, updated);
+        const subAiSave = loadSubAI();
+        if (aiName !== undefined || aiPrompt !== undefined) {
+            const cleanAiName = String(aiName ?? (subAiSave.profiles[clean]?.name || '')).trim().slice(0, 30);
+            const cleanAiPrompt = String(aiPrompt ?? (subAiSave.profiles[clean]?.prompt || '')).trim().slice(0, 500);
+            if (!cleanAiName && !cleanAiPrompt) delete subAiSave.profiles[clean];
+            else subAiSave.profiles[clean] = { name: cleanAiName, prompt: cleanAiPrompt };
+            saveSubAI(subAiSave);
+        }
+        const savedAi = subAiSave.profiles[clean] || {};
 
       return sendJson(res, 200, {
         ok: true,
         message: 'Configuración guardada correctamente.',
-        config: updated
+        config: { ...updated, aiName: savedAi.name || '', aiPrompt: savedAi.prompt || '', aiDisabled: Boolean(subAiSave.disabled[clean]) }
       });
     }
 
