@@ -59,7 +59,7 @@ export async function before({ msg, sock }) {
     if (part) {
       const pNum = cleanId(part.phoneNumber || part.id);
       if (pNum === CREATOR_NUM) return 'Ares Ølimpus Arcane (tu creador)';
-      if (namesCache[pNum]) return namesCache[pNum];
+      if (namesCache[pNum]) { rememberName(id, namesCache[pNum]); return namesCache[pNum]; }
       const pName = part.notify || part.name || part.verifiedName;
       if (pName) {
         rememberName(id, pName);
@@ -85,7 +85,7 @@ export async function before({ msg, sock }) {
   let cleanText = text.replace(/@(\d+)/g, (match, id) => {
     if (botIds.includes(id)) return '';
     const resolved = resolveName(id, metaParts);
-    return !resolved ? match : (id === CREATOR_NUM ? '@Ares (Ares Ølimpus Arcane, tu creador)' : '@' + resolved);
+    const stripInv = (s) => String(s || '').replace(/[\u200B-\u200F\u2060\uFEFF\u3164\u115F\u1160\u2800]+/g, ' ').replace(/\s+/g, ' ').trim(); const rn = stripInv(resolved); return !rn ? match : (id === CREATOR_NUM ? '@Ares (Ares Ølimpus Arcane, tu creador)' : '@' + rn);
   }).replace(/\s{2,}/g, ' ').trim();
 
   if (!isReply && quotedSender && !botIds.includes(quotedSender)) {
@@ -127,7 +127,8 @@ export async function before({ msg, sock }) {
       let proc = visibleReply;
       const norm = (s) => String(s || '').replace(/[™®©]/g, ' ').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 
-      if (/@[^\s.,!?;:]+/.test(proc)) {
+      const stripInv = (s) => String(s || '').replace(/[\u200B-\u200F\u2060\uFEFF\u3164\u115F\u1160\u2800]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (proc.includes('@')) {
         if (!metaParts.length) try { metaParts = (await sock.groupMetadata(msg.chat))?.participants || []; } catch {}
         const cands = new Map();
         const add = (id, jid, name, pr = 0) => {
@@ -143,8 +144,9 @@ export async function before({ msg, sock }) {
         add(senderNum, msg.sender, isCreator ? 'Ares' : (msg.pushName || namesCache[senderNum]), 3);
         for (const [cid, jid] of turnJids) add(cid, jid, namesCache[cid], 3);
         for (const u of metaParts) {
-          const uid = cleanId(u.id), pn = cleanId(u.phoneNumber || u.id), un = namesCache[uid] || namesCache[pn] || u.notify || u.name;
+          const uid = cleanId(u.id), ulid = cleanId(u.lid), pn = cleanId(u.phoneNumber || u.id), un = namesCache[uid] || namesCache[ulid] || namesCache[pn] || u.notify || u.name;
           if (uid) add(uid, u.id, un, 1);
+          if (ulid && ulid !== uid) add(ulid, u.lid || u.id, un, 1);
           if (pn && pn !== uid) add(pn, u.id, un, 1);
           if (pn === CREATOR_NUM) add(CREATOR_NUM, u.id, 'Ares', 2);
         }
@@ -155,9 +157,9 @@ export async function before({ msg, sock }) {
           if (!x.jid) continue;
           const tagId = cleanId(x.jid), aliases = new Set([x.id, tagId]);
           for (const n of x.names) {
-            if (n) aliases.add(n);
-            const nn = norm(n);
-            if (nn.length >= 2) aliases.add(nn);
+            const cn = stripInv(n); if (n) aliases.add(n); if (cn) aliases.add(cn);
+            const nn = norm(cn);
+            if (nn.length >= 2 || (x.pr >= 2 && nn.length >= 1)) aliases.add(nn);
             for (const w of nn.split(' ')) if (w.length >= 3) aliases.add(w);
           }
           for (const alias of aliases) matchers.push({ alias, tagId, jid: x.jid, pr: x.pr });
@@ -165,11 +167,14 @@ export async function before({ msg, sock }) {
         matchers.sort((a, b) => (b.alias.length - a.alias.length) || (b.pr - a.pr));
         const esc = (s) => s.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
         for (const m of matchers) {
-          const re = new RegExp('@' + esc(m.alias) + '(?=$|[\\s.,!?;:¡¿)"\'_])', 'giu');
+          const re = new RegExp('@[\\s\\u200B-\\u200F\\u2060\\uFEFF\\u3164\\u115F\\u1160\\u2800—–\\-─━~•·|┆]*' + esc(m.alias) + '(?=$|[\\s.,!?;:¡¿)"\'_~*])', 'giu');
           if (re.test(proc)) { proc = proc.replace(re, '@' + m.tagId); replyMentions.add(m.jid); }
         }
       }
 
+      const noRole = proc.split('\n').filter((l) => !/^\s*\*[^*\n]{4,}\*\s*$/.test(l)).join('\n').trim();
+      if (noRole) proc = noRole;
+      proc = proc.replace(/\*([^*\n]{2,})\*/g, '$1');
       const formatted = proc.split('\n').map((l) => {
         let t = l.trim().replace(/^_+|_+$/g, '');
         if (!t || /^@\d+$/.test(t)) return t;
