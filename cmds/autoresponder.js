@@ -14,7 +14,7 @@ export async function before({ msg, sock }) {
   if (!msg.isGroup || msg.isBot || msg.fromMe || !isOn(msg.chat)) return;
 
   const text = (msg.text || '').trim();
-  if (!text || /^[!.#/$]/.test(text)) return;
+  if (!text || /^[!.#\/$][a-zA-Z0-9]/.test(text)) return;
 
   const botIds = [cleanId(sock.user?.id), cleanId(sock.user?.lid)].filter(Boolean);
   const ctx = msg.message?.extendedTextMessage?.contextInfo || msg.message?.imageMessage?.contextInfo || {};

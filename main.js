@@ -230,6 +230,7 @@ export default async (sock, msg) => {
 
   const cmdData = global.comandos.get(command);
   if (!cmdData) {
+    if (!/^[a-zA-Z0-9]/.test(command)) return;
     if (settings.prefix === 1 || settings.prefix === true) return;
     await sock.readMessages([msg.key]).catch(() => {});
     return msg.reply(`ꕤ El comando *${command}* no existe.\n✎ Usa *${usedPrefix}help* para ver la lista de comandos disponibles.`);
