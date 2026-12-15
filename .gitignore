@@ -10,3 +10,4 @@ core/banners/
 .DS_Store
 data/names_cache.json
 data/jids_cache.json
+data/subbot_ai.json

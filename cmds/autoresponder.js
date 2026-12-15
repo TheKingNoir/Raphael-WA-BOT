@@ -27,12 +27,19 @@ const rememberName = (id, name) => {
 const cleanId = (id) => String(id || '').split('@')[0].split(':')[0];
 const isOn = (chat) => { try { return !!JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))[chat]; } catch { return false; } };
 
+const SUB_AI_FILE = './data/subbot_ai.json';
+const loadSubAI = () => { try { return JSON.parse(fs.readFileSync(SUB_AI_FILE, 'utf8')); } catch { return { disabled: {}, profiles: {} }; } };
+
 export async function before({ msg, sock }) {
   if (!msg.isGroup || msg.isBot || msg.fromMe) return;
   const senderNum = cleanId(msg.sender);
   rememberName(msg.sender, msg.pushName || '');
   if (msg.key?.participantAlt) rememberName(msg.key.participantAlt, msg.pushName || '');
   if (!isOn(msg.chat)) return;
+  const subNum = sock.isSubBot ? String(sock.subbotNumber || cleanId(sock.user?.id) || '').replace(/\D/g, '') : '';
+  const subAi = sock.isSubBot ? loadSubAI() : null;
+  if (sock.isSubBot && subAi?.disabled?.[subNum]) return;
+  const subProfile = sock.isSubBot ? (subAi?.profiles?.[subNum] || null) : null;
 
   const text = (msg.text || '').trim();
   if (!text || /^[!.#\/$][a-zA-Z0-9]/.test(text)) return;
@@ -107,7 +114,9 @@ export async function before({ msg, sock }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
       body: JSON.stringify({
-        botId: 'raphael',
+        botId: sock.isSubBot ? ('sub_' + subNum) : 'raphael',
+          botName: subProfile?.name || '',
+          prompt: subProfile?.prompt || '',
         chatId: msg.chat,
         isCreator,
         senderName: isCreator ? 'Ares Ølimpus Arcane' : (msg.pushName || 'Usuario'),
@@ -187,14 +196,14 @@ export async function before({ msg, sock }) {
       }).join('\n');
 
       const framedReply = [
-        '👑 \x60RAPHAEL IA 2.0\x60 👑',
+        '👑 `' + (subProfile?.name ? subProfile.name.toUpperCase() : 'RAPHAEL') + ' IA 2.0` 👑',
         '──────✧₊∘℘∘₊✧──────',
         "          '꒷︶꒷꒥꒷‧₊˚꒷︶꒷꒥˚",
         '',
         'ᅟ꯭ 🪽𓂅: ' + formatted,
         '',
         '──.────✧₊∘℘∘₊✧──.────',
-        '       ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©',
+        '       ֺᨳ︪︩፝֟͝    ␥ ⃟' + (subProfile?.name ? '*' + subProfile.name.replace(/\*/g, '') + '*' : '𝐑𝐚𝐩𝐡𝐚𝐞𝐥') + ' ²⁰²⁶ ©',
         "          '꒷︶꒷꒥꒷‧₊˚꒷︶꒷꒥˚"
       ].join('\n');
 

@@ -129,6 +129,9 @@ export const commands = {
       { name: "resumen rw", alias: ["resumen rw"], uso: "", desc: "Ver el resumen y controles de RollWaifu." },
       { name: "restart", alias: ["restart"], uso: "", desc: "Reiniciar el bot." },
       { name: "update", alias: ["update"], uso: "", desc: "Actualizar el bot desde GitHub." },
+      { name: "autoresponder disable", alias: ["autoresponder disable"], uso: "_(numero|mencion)_", desc: "Bloquear el autoresponder IA de un sub-bot." },
+      { name: "autoresponder enable", alias: ["autoresponder enable"], uso: "_(numero|mencion)_", desc: "Desbloquear el autoresponder IA de un sub-bot." },
+      { name: "autoresponder list", alias: ["autoresponder list"], uso: "", desc: "Ver la lista de sub-bots con IA bloqueada." },
     ],
   },
   sockets: {
@@ -149,6 +152,8 @@ export const commands = {
       { name: "setpfp", alias: ["setimage", "setpfp"], uso: "", desc: "Cambiar la imagen de perfil del bot." },
       { name: "setstatus", alias: ["setstatus"], uso: "_(estado)_", desc: "Cambiar el estado del bot." },
       { name: "setusername", alias: ["setusername"], uso: "_<nombre>_", desc: "Cambiar el nombre de usuario del bot." },
+      { name: "setia", alias: ["setia"], uso: "_(nombre | personalidad)_", desc: "Personalizar el nombre, marco y prompt IA de un sub-bot." },
+      { name: "resetia", alias: ["resetia"], uso: "", desc: "Restablecer la IA del sub-bot a Raphael." },
     ],
   },
   stickers: {
@@ -205,6 +210,7 @@ export const commands = {
       { name: "antilinks", alias: ["antilink", "antilinks", "antienlaces"], uso: "_(on|off)_", desc: "Activar o desactivar el anti-enlaces." },
       { name: "antistatus", alias: ["antistatus", "antiestados"], uso: "_(on|off)_", desc: "Activar o desactivar el anti-estados." },
       { name: "bot", alias: ["bot"], uso: "_(on|off)_", desc: "Activar o desactivar el bot en el grupo." },
+      { name: "autoresponder", alias: ["autoresponder", "iaauto"], uso: "_(on|off|reset)_", desc: "Activar, desactivar o reiniciar la memoria IA del grupo." },
       { name: "economy", alias: ["economy", "economia"], uso: "_(on|off)_", desc: "Activar o desactivar los comandos de economía." },
       { name: "gacha", alias: ["gacha", "rpg"], uso: "_(on|off)_", desc: "Activar o desactivar los comandos de gacha." },
       { name: "nsfw", alias: ["nsfw"], uso: "_(on|off)_", desc: "Activar o desactivar los comandos NSFW." },
