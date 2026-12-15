@@ -8,3 +8,5 @@ core/banners/
 *.log
 .env
 .DS_Store
+data/names_cache.json
+data/jids_cache.json

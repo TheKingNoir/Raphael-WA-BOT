@@ -6,29 +6,94 @@ const API_KEY = 'raphael_ai_2026_secreto';
 const CREATOR_NUM = '584125891414';
 const ALLOWED_CATS = /(economy|gacha|downloads|profile)/i;
 const cooldowns = new Map();
+const NAMES_FILE = './data/names_cache.json';
+const namesCache = (() => { try { return JSON.parse(fs.readFileSync(NAMES_FILE, 'utf8')); } catch { return {}; } })();
+let saveNamesTimer = null;
+const JIDS_FILE = './data/jids_cache.json';
+const jidsCache = (() => { try { return JSON.parse(fs.readFileSync(JIDS_FILE, 'utf8')); } catch { return {}; } })();
+const rememberName = (id, name) => {
+  const raw = String(id || ''), cid = cleanId(raw), n = String(name || '').trim();
+  let ch = false;
+  if (cid && raw.includes('@') && jidsCache[cid] !== raw) { jidsCache[cid] = raw; ch = true; }
+  if (cid && n && namesCache[cid] !== n) { namesCache[cid] = n; ch = true; }
+  if (!ch || saveNamesTimer) return;
+  saveNamesTimer = setTimeout(() => {
+    saveNamesTimer = null;
+    try { fs.writeFileSync(NAMES_FILE, JSON.stringify(namesCache, null, 2)); } catch {}
+    try { fs.writeFileSync(JIDS_FILE, JSON.stringify(jidsCache, null, 2)); } catch {}
+  }, 5000);
+};
 
 const cleanId = (id) => String(id || '').split('@')[0].split(':')[0];
 const isOn = (chat) => { try { return !!JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))[chat]; } catch { return false; } };
 
 export async function before({ msg, sock }) {
-  if (!msg.isGroup || msg.isBot || msg.fromMe || !isOn(msg.chat)) return;
+  if (!msg.isGroup || msg.isBot || msg.fromMe) return;
+  const senderNum = cleanId(msg.sender);
+  rememberName(msg.sender, msg.pushName || '');
+  if (msg.key?.participantAlt) rememberName(msg.key.participantAlt, msg.pushName || '');
+  if (!isOn(msg.chat)) return;
 
   const text = (msg.text || '').trim();
   if (!text || /^[!.#\/$][a-zA-Z0-9]/.test(text)) return;
 
   const botIds = [cleanId(sock.user?.id), cleanId(sock.user?.lid)].filter(Boolean);
   const ctx = msg.message?.extendedTextMessage?.contextInfo || msg.message?.imageMessage?.contextInfo || {};
-  const mentions = [...(msg.mentionedJid || []), ...(ctx.mentionedJid || [])].map(cleanId);
+  const rawMentions = [...(msg.mentionedJid || []), ...(ctx.mentionedJid || [])].filter(Boolean);
+  const mentions = rawMentions.map(cleanId);
+  const turnJids = new Map();
+  if (String(msg.sender || '').includes('@')) turnJids.set(senderNum, msg.sender);
+  for (const j of rawMentions) if (String(j).includes('@')) turnJids.set(cleanId(j), j);
+  const rq = msg.quoted?.sender || ctx.participant;
+  if (String(rq || '').includes('@')) turnJids.set(cleanId(rq), rq);
   const quotedSender = cleanId(msg.quoted?.sender || ctx.participant);
 
   const isMentioned = mentions.some((id) => botIds.includes(id));
   const isReply = Boolean(msg.quoted?.fromMe || ((msg.quoted || ctx.quotedMessage) && botIds.includes(quotedSender)));
   if (!isMentioned && !isReply) return;
 
-  const cleanText = text.replace(/@\d+/g, '').trim();
-  if (!cleanText) return;
+  const resolveName = (id, metaParts = []) => {
+    if (id === CREATOR_NUM) return 'Ares Ølimpus Arcane (tu creador)';
+    if (namesCache[id]) return namesCache[id];
+    const part = metaParts.find((u) => cleanId(u.id) === id || cleanId(u.lid) === id || cleanId(u.phoneNumber) === id);
+    if (part) {
+      const pNum = cleanId(part.phoneNumber || part.id);
+      if (pNum === CREATOR_NUM) return 'Ares Ølimpus Arcane (tu creador)';
+      if (namesCache[pNum]) return namesCache[pNum];
+      const pName = part.notify || part.name || part.verifiedName;
+      if (pName) {
+        rememberName(id, pName);
+        return pName;
+      }
+    }
+    const c = sock.contacts?.[id + '@s.whatsapp.net'] || sock.contacts?.[id + '@lid'];
+    if (c?.notify || c?.name) return c.notify || c.name;
+    return null;
+  };
 
-  const senderNum = cleanId(msg.sender);
+  let metaParts = [];
+  const unknownIds = [...text.matchAll(/@(\d+)/g)]
+    .map((m) => m[1])
+    .filter((id) => !botIds.includes(id) && id !== CREATOR_NUM && !namesCache[id]);
+  if (unknownIds.length) {
+    try {
+      const meta = await sock.groupMetadata(msg.chat);
+      metaParts = meta?.participants || [];
+    } catch {}
+  }
+
+  let cleanText = text.replace(/@(\d+)/g, (match, id) => {
+    if (botIds.includes(id)) return '';
+    const resolved = resolveName(id, metaParts);
+    return !resolved ? match : (id === CREATOR_NUM ? '@Ares (Ares Ølimpus Arcane, tu creador)' : '@' + resolved);
+  }).replace(/\s{2,}/g, ' ').trim();
+
+  if (!isReply && quotedSender && !botIds.includes(quotedSender)) {
+    const qText = (msg.quoted?.text || ctx.quotedMessage?.conversation || ctx.quotedMessage?.extendedTextMessage?.text || '').trim();
+    const qName = resolveName(quotedSender, metaParts) || msg.quoted?.pushName || `@${quotedSender}`;
+    if (qText) cleanText = `[Respondiendo a ${qName}: "${qText.slice(0, 180)}"] ${cleanText}`;
+  }
+  if (!cleanText) return;
   const isCreator = senderNum === CREATOR_NUM;
 
   const cdKey = `${msg.chat}:${senderNum}`;
@@ -57,7 +122,83 @@ export async function before({ msg, sock }) {
       const cmdMatch = rawReply.match(/\[\[CMD:([^\]]+)\]\]/i);
       const visibleReply = rawReply.replace(/\[\[CMD:[^\]]+\]\]/gi, '').trim();
 
-      if (visibleReply) await msg.reply(visibleReply);
+      if (visibleReply) {
+      const replyMentions = new Set();
+      let proc = visibleReply;
+      const norm = (s) => String(s || '').replace(/[™®©]/g, ' ').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+      if (/@[^\s.,!?;:]+/.test(proc)) {
+        if (!metaParts.length) try { metaParts = (await sock.groupMetadata(msg.chat))?.participants || []; } catch {}
+        const cands = new Map();
+        const add = (id, jid, name, pr = 0) => {
+          if (!id || botIds.includes(id)) return;
+          const prev = cands.get(id) || { id, jid: null, names: new Set(), pr: 0 };
+          if (jid && String(jid).includes('@') && (!prev.jid || pr >= prev.pr)) prev.jid = jid;
+          if (name) prev.names.add(String(name).trim());
+          if (pr > prev.pr) prev.pr = pr;
+          cands.set(id, prev);
+        };
+        add(CREATOR_NUM, turnJids.get(CREATOR_NUM) || jidsCache[CREATOR_NUM] || (CREATOR_NUM + '@s.whatsapp.net'), 'Ares Ølimpus Arcane', 2);
+        add(CREATOR_NUM, null, 'Ares', 2);
+        add(senderNum, msg.sender, isCreator ? 'Ares' : (msg.pushName || namesCache[senderNum]), 3);
+        for (const [cid, jid] of turnJids) add(cid, jid, namesCache[cid], 3);
+        for (const u of metaParts) {
+          const uid = cleanId(u.id), pn = cleanId(u.phoneNumber || u.id), un = namesCache[uid] || namesCache[pn] || u.notify || u.name;
+          if (uid) add(uid, u.id, un, 1);
+          if (pn && pn !== uid) add(pn, u.id, un, 1);
+          if (pn === CREATOR_NUM) add(CREATOR_NUM, u.id, 'Ares', 2);
+        }
+        for (const [cid, name] of Object.entries(namesCache)) if (turnJids.get(cid) || jidsCache[cid]) add(cid, turnJids.get(cid) || jidsCache[cid], name, 0);
+
+        const matchers = [];
+        for (const x of cands.values()) {
+          if (!x.jid) continue;
+          const tagId = cleanId(x.jid), aliases = new Set([x.id, tagId]);
+          for (const n of x.names) {
+            if (n) aliases.add(n);
+            const nn = norm(n);
+            if (nn.length >= 2) aliases.add(nn);
+            for (const w of nn.split(' ')) if (w.length >= 3) aliases.add(w);
+          }
+          for (const alias of aliases) matchers.push({ alias, tagId, jid: x.jid, pr: x.pr });
+        }
+        matchers.sort((a, b) => (b.alias.length - a.alias.length) || (b.pr - a.pr));
+        const esc = (s) => s.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+        for (const m of matchers) {
+          const re = new RegExp('@' + esc(m.alias) + '(?=$|[\\s.,!?;:¡¿)"\'_])', 'giu');
+          if (re.test(proc)) { proc = proc.replace(re, '@' + m.tagId); replyMentions.add(m.jid); }
+        }
+      }
+
+      const formatted = proc.split('\n').map((l) => {
+        let t = l.trim().replace(/^_+|_+$/g, '');
+        if (!t || /^@\d+$/.test(t)) return t;
+        let pre = '', suf = '';
+        const a = t.match(/^(@\d+[^\s]*)\s+(.+)$/);
+        if (a) { pre = a[1] + ' '; t = a[2]; }
+        const b = t.match(/^(.+?)\s+(@\d+)$/);
+        if (b) { t = b[1]; suf = ' ' + b[2]; }
+        return (pre + (t ? '_' + t + '_' : '') + suf).trim();
+      }).join('\n');
+
+      const framedReply = [
+        '👑 \x60RAPHAEL IA 2.0\x60 👑',
+        '──────✧₊∘℘∘₊✧──────',
+        "          '꒷︶꒷꒥꒷‧₊˚꒷︶꒷꒥˚",
+        '',
+        'ᅟ꯭ 🪽𓂅: ' + formatted,
+        '',
+        '──.────✧₊∘℘∘₊✧──.────',
+        '       ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©',
+        "          '꒷︶꒷꒥꒷‧₊˚꒷︶꒷꒥˚"
+      ].join('\n');
+
+      if (replyMentions.size > 0) {
+        await sock.sendMessage(msg.chat, { text: framedReply, mentions: [...replyMentions] }, { quoted: msg });
+      } else {
+        await msg.reply(framedReply);
+      }
+    }
 
       if (cmdMatch && cmdMatch[1]) {
         const parts = cmdMatch[1].trim().split(/\s+/);
