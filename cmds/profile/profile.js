@@ -43,7 +43,7 @@ export default {
         ? 'Casado con'
         : 'Casadx con';
 
-    // Separa biografía y redes (detecta enlaces dentro de description o desde user2.redes)
+    // Separa biografía y redes (lee JSON de !adredes y también detecta links viejos en description)
     const rawDescLines = String(user2.description || '')
       .split('\n')
       .map(l => l.trim())
@@ -51,17 +51,27 @@ export default {
 
     const bioLines = [];
     const redesList = [];
+    const addRed = (link) => {
+      const clean = String(link || '').trim();
+      if (clean && !redesList.some(r => r.toLowerCase() === clean.toLowerCase())) {
+        redesList.push(clean);
+      }
+    };
 
-    if (Array.isArray(user2.redes)) {
-      redesList.push(...user2.redes.map(r => String(r).trim()).filter(Boolean));
-    } else if (typeof user2.redes === 'string' && user2.redes.trim()) {
-      redesList.push(...user2.redes.split('\n').map(r => r.trim()).filter(Boolean));
+    try {
+      const rawRedes = Array.isArray(user2.redes) ? user2.redes : JSON.parse(user2.redes || '[]');
+      if (Array.isArray(rawRedes)) {
+        rawRedes.forEach(addRed);
+      }
+    } catch {
+      if (typeof user2.redes === 'string' && user2.redes.trim()) {
+        user2.redes.split('\n').forEach(addRed);
+      }
     }
 
     for (const line of rawDescLines) {
       if (/^✰\s*:?/i.test(line) || /(https?:\/\/|www\.|\.[a-z]{2,}(\/|$))/i.test(line)) {
-        const cleanLink = line.replace(/^✰\s*:?\s*/i, '').trim();
-        if (cleanLink) redesList.push(cleanLink);
+        addRed(line.replace(/^✰\s*:?\s*/i, ''));
       } else {
         bioLines.push(line);
       }
