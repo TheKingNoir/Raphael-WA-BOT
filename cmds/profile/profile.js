@@ -43,11 +43,55 @@ export default {
         ? 'Casado con'
         : 'Casadx con';
 
-    const desc = user2.description ? `\n${user2.description}` : '';
+    // Separa biografía y redes (detecta enlaces dentro de description o desde user2.redes)
+    const rawDescLines = String(user2.description || '')
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const bioLines = [];
+    const redesList = [];
+
+    if (Array.isArray(user2.redes)) {
+      redesList.push(...user2.redes.map(r => String(r).trim()).filter(Boolean));
+    } else if (typeof user2.redes === 'string' && user2.redes.trim()) {
+      redesList.push(...user2.redes.split('\n').map(r => r.trim()).filter(Boolean));
+    }
+
+    for (const line of rawDescLines) {
+      if (/^✰\s*:?/i.test(line) || /(https?:\/\/|www\.|\.[a-z]{2,}(\/|$))/i.test(line)) {
+        const cleanLink = line.replace(/^✰\s*:?\s*/i, '').trim();
+        if (cleanLink) redesList.push(cleanLink);
+      } else {
+        bioLines.push(line);
+      }
+    }
+
+    const bioBlock = bioLines.length
+      ? `\n\n✎ : ${bioLines.map(l => `_${l}_`).join('\n')}`
+      : '';
+
+    const redesBlock = redesList.length
+      ? `\n\n*╭──「 ✦ 𝐑𝐄𝐃𝐄𝐒 ✦ 」*\n${redesList.map(r => `│ ⊹ ${r}`).join('\n')}\n*╰────────────────*`
+      : '';
+
+    // Mejores amigos (crece dinámicamente de 1 a 3 sin dejar espacios vacíos)
     let bffList = [];
-    try { const raw = Array.isArray(user2.bff) ? user2.bff : JSON.parse(user2.bff || '[]'); if (Array.isArray(raw)) bffList = raw.map(x => typeof x === 'string' ? { jid: x, emoji: '☁' } : x).filter(x => x?.jid).slice(0, 3); } catch {}
+    try {
+      const raw = Array.isArray(user2.bff) ? user2.bff : JSON.parse(user2.bff || '[]');
+      if (Array.isArray(raw)) {
+        bffList = raw
+          .map(x => (typeof x === 'string' ? { jid: x, emoji: '☁' } : x))
+          .filter(x => x?.jid)
+          .slice(0, 3);
+      }
+    } catch {}
+
     const bffMentions = bffList.map(b => b.jid);
-    const bffLines = bffList.length ? bffList.map(b => `${b.emoji || '☁'} @${b.jid.split('@')[0]}`).join('\n') : '☁ Ninguno';
+    const bffLines = bffList.length
+      ? bffList.map(b => `│ ➪ ${b.emoji || '☁'} @${b.jid.split('@')[0]}`).join('\n')
+      : '│ ➪ _Ninguno_';
+
     const pasatiempo = user2.pasatiempo || 'No definido';
     const exp = Number(user2.exp) || 0;
     const nivel = Math.max(0, Math.floor(Number(user2.level) || 0));
@@ -60,7 +104,7 @@ export default {
     if (favId) {
       const character = db.getCharacter(favId);
       if (character) {
-        favLine = `\n๑ Claim favorito » *${character.name || '???'}*`;
+        favLine = `\n│ ๑ Claim favorito › *${character.name || '???'}*`;
       }
     }
 
@@ -85,39 +129,66 @@ export default {
     );
 
     try {
-      const rankIndex = sortedLevel.findIndex((u) => u.jid === userId);
+      const rankIndex = sortedLevel.findIndex(u => u.jid === userId);
       const rank = rankIndex >= 0 ? rankIndex + 1 : sortedLevel.length + 1;
       const { min, xp } = xpRange(nivel, global.multiplier);
       const progreso = Math.max(0, exp - min);
       const porcentaje = Math.min(100, Math.max(0, Math.floor((progreso / xp) * 100)));
 
-      const profileText = `「✿」 *Perfil* ◢ ${name} ◤${desc}
+      const profileText = `┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─
+─✦ *𝐏𝐄𝐑𝐅𝐈𝐋 𝐃𝐄 𝐔𝐒𝐔𝐀𝐑𝐈𝐎* ✦ ─
+┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─
 
-♛ Cumpleaños › *${birth}*
-⸙ Pasatiempo › *${pasatiempo}*
-⚥ Género › *${genero}*
-♡ ${estadoCivil} › *${pareja}*
+☁ 【 *${name}* 】${bioBlock}
 
-*Mejores Amigos:*
+*╭──「 ✦ 𝐒𝐎𝐁𝐑𝐄 𝐌𝐈́ ✦ 」*
+│ 𖠌︎ Cumpleaños › *${birth}*
+│ ⚥ Género › *${genero}*
+│ ⸙ Pasatiempo › *${pasatiempo}*
+*╰────────────────*${redesBlock}
+
+*╭──「 ✦ 𝐒𝐎𝐂𝐈𝐀𝐋 ✦ 」*
+│ ♡ *${estadoCivil}:*
+│ ❥︎ *${pareja}*
+│ ★ *Mejores amigos:*
 ${bffLines}
+*╰────────────────*
 
-✿ Nivel › *${nivel}*
-❀ Experiencia › *${exp.toLocaleString()}*
-➨ Progreso › *${progreso} => ${xp}* _(${porcentaje}%)_
-☆ Puesto › *#${rank}*
+*╭──「 ✦ 𝐑𝐀𝐍𝐆𝐎 ✦ 」*
+│ ☁ Nivel › *${nivel}*  _(Puesto #${rank})_
+│ ☀ Experiencia › *${exp.toLocaleString()}*
+│ ✰ Progreso › *${progreso.toLocaleString()} / ${xp.toLocaleString()}* _(${porcentaje}%)_
+*╰────────────────*
 
-ꕥ Harem › *${haremCount}*
-♤ Valor total › *${haremValue.toLocaleString()}*${favLine}
-⛁ Coins totales › *¥${totalCoins.toLocaleString()} ${currency}*
-❒ Comandos ejecutados › *${comandos.toLocaleString()}*`;
+*╭──「 ✦ 𝐄𝐂𝐎𝐍𝐎𝐌𝐈́𝐀 ✦ 」*
+│ ⛁ Coins › *¥${totalCoins.toLocaleString()} ${currency}*
+│ ❒ Comandos › *${comandos.toLocaleString()}*
+*╰────────────────*
+
+*╭──「 ✦ 𝐆𝐀𝐂𝐇𝐀 ✦ 」*
+│ ꕥ Harem › *${haremCount}*
+│ ♤ Valor total › *${haremValue.toLocaleString()}*${favLine}
+*╰────────────────*
+       ֺᨳ︪︩፝֟͝    ␥ ⃟𝐑𝐚𝐩𝐡𝐚𝐞𝐥 ²⁰²⁶ ©
+          '꒷︶꒷꒥꒷‧₊˚꒷︶꒷꒥˚`;
 
       try {
-        await sock.sendMessage(msg.chat, { image: { url: perfil }, caption: profileText, mentions: bffMentions }, { quoted: msg });
+        await sock.sendMessage(
+          msg.chat,
+          { image: { url: perfil }, caption: profileText, mentions: bffMentions },
+          { quoted: msg }
+        );
       } catch {
-        await sock.sendMessage(msg.chat, { text: profileText, mentions: bffMentions }, { quoted: msg });
+        await sock.sendMessage(
+          msg.chat,
+          { text: profileText, mentions: bffMentions },
+          { quoted: msg }
+        );
       }
     } catch (e) {
-      return msg.reply(`> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`);
+      return msg.reply(
+        `> An unexpected error occurred while executing command *${usedPrefix + command}*. Please try again or contact support if the issue persists.\n> [Error: *${e.message}*]`
+      );
     }
   }
 };
