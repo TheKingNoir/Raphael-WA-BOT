@@ -572,6 +572,7 @@ export function initDB() {
     bff TEXT DEFAULT '[]'
     )`);
 try { db.exec("ALTER TABLE users ADD COLUMN bff TEXT DEFAULT '[]'"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN redes TEXT DEFAULT '{}'"); } catch {}
   db.exec(`
     CREATE TABLE IF NOT EXISTS chats (
       id TEXT PRIMARY KEY,
