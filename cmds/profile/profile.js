@@ -25,15 +25,23 @@ export default {
     const currency = settings.currency || 'coins';
     const user2 = db.getUser(userId) || {};
 
-    const name = user2.name || userId.split('@')[0];
+    const userTag = userId.split('@')[0].split(':')[0];
     const birth = user2.birth || 'Sin especificar';
     const genero = user2.genre || 'Oculto';
     const comandos = Number(user2.usedcommands) || 0;
 
-    let pareja = 'Nadie';
+    let pareja = '*Nadie*';
+    let marryMention = null;
     if (user2.marry) {
-      const partner = db.getUser(user2.marry);
-      pareja = partner?.name || 'Alguien';
+      const rawMarry = String(user2.marry).trim();
+      const marryJid = rawMarry.includes('@')
+        ? rawMarry
+        : `${rawMarry.replace(/\D/g, '')}@s.whatsapp.net`;
+      const marryTag = marryJid.split('@')[0].split(':')[0];
+      if (marryTag) {
+        marryMention = marryJid;
+        pareja = `@${marryTag}`;
+      }
     }
 
     const gLower = String(genero).toLowerCase();
@@ -78,7 +86,7 @@ export default {
     }
 
     const bioBlock = bioLines.length
-      ? `\n\n✎ : ${bioLines.map(l => `_${l}_`).join('\n')}`
+      ? `\n━━━━━━━━━━━━━━━━━━━━━\n\`✎:\`${bioLines.map(l => `_${l}_`).join('\n')}\n━━━━━━━━━━━━━━━━━━━━━`
       : '';
 
     const redesBlock = redesList.length
@@ -99,8 +107,10 @@ export default {
 
     const bffMentions = bffList.map(b => b.jid);
     const bffLines = bffList.length
-      ? bffList.map(b => `│ ➪ ${b.emoji || '☁'} @${b.jid.split('@')[0]}`).join('\n')
+      ? bffList.map(b => `│ ➪ ${b.emoji || '☁'} @${b.jid.split('@')[0].split(':')[0]}`).join('\n')
       : '│ ➪ _Ninguno_';
+
+    const allMentions = [...new Set([userId, marryMention, ...bffMentions].filter(Boolean))];
 
     const pasatiempo = user2.pasatiempo || 'No definido';
     const exp = Number(user2.exp) || 0;
@@ -146,10 +156,10 @@ export default {
       const porcentaje = Math.min(100, Math.max(0, Math.floor((progreso / xp) * 100)));
 
       const profileText = `┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─
-─✦ *𝐏𝐄𝐑𝐅𝐈𝐋 𝐃𝐄 𝐔𝐒𝐔𝐀𝐑𝐈𝐎* ✦ ─
+─ ✦ 𝐏𝐄𝐑𝐅𝐈𝐋 𝐃𝐄 𝐔𝐒𝐔𝐀𝐑𝐈𝐎 ✦ ─
 ┄꯭ׄ┄꯭┄꯭ׄ┄꯭┄꯭ׄ┄┄꯭ׄ┄꯭──︦͟─┄┄꯭ׄ ┄꯭┄꯭ׄ┄꯭ׄ┄꯭ ─︦┄꯭─
 
-☁ 【 *${name}* 】${bioBlock}
+『👤』 【 *@${userTag}* 】${bioBlock}
 
 *╭──「 ✦ 𝐒𝐎𝐁𝐑𝐄 𝐌𝐈́ ✦ 」*
 │ 𖠌︎ Cumpleaños › *${birth}*
@@ -159,7 +169,7 @@ export default {
 
 *╭──「 ✦ 𝐒𝐎𝐂𝐈𝐀𝐋 ✦ 」*
 │ ♡ *${estadoCivil}:*
-│ ❥︎ *${pareja}*
+│ ❥︎ ${pareja}
 │ ★ *Mejores amigos:*
 ${bffLines}
 *╰────────────────*
@@ -167,7 +177,7 @@ ${bffLines}
 *╭──「 ✦ 𝐑𝐀𝐍𝐆𝐎 ✦ 」*
 │ ☁ Nivel › *${nivel}*  _(Puesto #${rank})_
 │ ☀ Experiencia › *${exp.toLocaleString()}*
-│ ✰ Progreso › *${progreso.toLocaleString()} / ${xp.toLocaleString()}* _(${porcentaje}%)_
+│ 🫯 Progreso › *${progreso.toLocaleString()} / ${xp.toLocaleString()}* _(${porcentaje}%)_
 *╰────────────────*
 
 *╭──「 ✦ 𝐄𝐂𝐎𝐍𝐎𝐌𝐈́𝐀 ✦ 」*
@@ -185,13 +195,13 @@ ${bffLines}
       try {
         await sock.sendMessage(
           msg.chat,
-          { image: { url: perfil }, caption: profileText, mentions: bffMentions },
+          { image: { url: perfil }, caption: profileText, mentions: allMentions },
           { quoted: msg }
         );
       } catch {
         await sock.sendMessage(
           msg.chat,
-          { text: profileText, mentions: bffMentions },
+          { text: profileText, mentions: allMentions },
           { quoted: msg }
         );
       }
