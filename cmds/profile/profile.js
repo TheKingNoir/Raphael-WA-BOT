@@ -154,7 +154,7 @@ export default {
 *╭──「 ✦ 𝐒𝐎𝐁𝐑𝐄 𝐌𝐈́ ✦ 」*
 │ 𖠌︎ Cumpleaños › *${birth}*
 │ ⚥ Género › *${genero}*
-│ ⸙ Pasatiempo › *${pasatiempo}*
+│ ⸙ Hobby › *${pasatiempo}*
 *╰────────────────*${redesBlock}
 
 *╭──「 ✦ 𝐒𝐎𝐂𝐈𝐀𝐋 ✦ 」*
