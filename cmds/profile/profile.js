@@ -85,8 +85,8 @@ export default {
       }
     }
 
-    const bioBlock = bioLines.length
-      ? `\n━━━━━━━━━━━━━━━━━━━━━\n\`✎:\`${bioLines.map(l => `${l}`).join('\n')}\n━━━━━━━━━━━━━━━━━━━━━`
+        const bioBlock = bioLines.length
+      ? `\n━━━━━━━━━━━━━━━━━━━━━\n\`✎:\` ${bioLines.join('\n')}\n━━━━━━━━━━━━━━━━━━━━━`
       : '';
 
     const redesBlock = redesList.length
