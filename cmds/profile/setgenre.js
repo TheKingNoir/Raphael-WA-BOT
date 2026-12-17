@@ -24,7 +24,7 @@ export default {
       '👑 Dios Griego', '👱🏼‍♂️ Hombre', '👱🏻‍♀️ Mujer', '🍄 Femboy', '🌈 Transgénero',
       '🌈 Gay', '🌈 Lesbiana', '🍁 No Binario', '🥖 Pansexual', '✨ Bisexual',
       '🏮 Slime', '🚫 Asexual', '😺 Therian', '🤖 Optimus Prime', '🍛 Tengo Hambre',
-      '🍃 Solo Existo', '🤙🏻 Salmon', '♠️ Tomboy', '♣️ Gotica Culona'
+      '🍃 Solo Existo', '🤙🏻 Salmon', '♠️ Tomboy', '♣️ Gotica Culona', '🐀 Rata'
     ];
 
     let genre = null;
