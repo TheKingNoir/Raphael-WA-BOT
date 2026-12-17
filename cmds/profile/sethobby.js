@@ -31,7 +31,7 @@ export default {
       '🏇 Equitación', '🎨 Pintura', '📊 Invertir', '🌡️ Meteorología', '🔍 Investigar',
       '💄 Maquillaje', '💇‍♂️ Peluquería', '🛌 Dormir', '🍺 Cervecería', '🪓 Carpintería',
       '🧪 Experimentos', '📻 Radioafición', '🗺️ Geografía', '💎 Joyería', '🗣️ Chisme',
-      '🎩 Perseguir Gordas','Funar A Ares', 'Otro 🌟'
+      '🎩 Perseguir Gordas','💅🏼 Funar A Ares', 'Otro 🌟'
     ];
 
     if (!input) {
