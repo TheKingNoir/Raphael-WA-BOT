@@ -208,7 +208,7 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 2);
+    .filter((w) => (w.length >= 2 || /^[0-9]+$/.test(w)));
 
   if (!words.length) return [];
 
