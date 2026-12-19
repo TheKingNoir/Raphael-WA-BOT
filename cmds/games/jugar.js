@@ -47,6 +47,17 @@ const CONSOLE_ALIASES = {
   nds: { core: 'nds', console: 'Nintendo DS' },
 };
 
+const CONSOLE_MAX_ZIP_BYTES = {
+  nes: 3 * 1024 * 1024,
+  gb: 6 * 1024 * 1024,
+  gbc: 6 * 1024 * 1024,
+  snes: 10 * 1024 * 1024,
+  segaMD: 10 * 1024 * 1024,
+  gba: 25 * 1024 * 1024,
+  n64: 45 * 1024 * 1024,
+  nds: 45 * 1024 * 1024,
+};
+
 const pendingSelections = new Map();
 const cleanId = (id = '') => String(id).split('@')[0].split(':')[0].replace(/\D/g, '');
 
@@ -87,6 +98,19 @@ function cleanGameTitle(rawName = '') {
     .replace(/[_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function detectConsoleFromText(text = '') {
+  const t = String(text).toLowerCase();
+  if (/\b(gba|game\s*boy\s*advance)\b/.test(t)) return { core: 'gba', console: 'GBA' };
+  if (/\b(gbc|game\s*boy\s*color)\b/.test(t)) return { core: 'gbc', console: 'Game Boy Color' };
+  if (/\b(snes|super\s*nintendo|super\s*famicom|sfc)\b/.test(t)) return { core: 'snes', console: 'SNES' };
+  if (/\b(n64|nintendo\s*64)\b/.test(t)) return { core: 'n64', console: 'Nintendo 64' };
+  if (/\b(nds|nintendo\s*ds)\b/.test(t)) return { core: 'nds', console: 'Nintendo DS' };
+  if (/\b(sega\s*genesis|mega\s*drive|megadrive|genesis)\b/.test(t)) return { core: 'segaMD', console: 'Sega Genesis' };
+  if (/\b(nes|famicom|nintendo\s*entertainment\s*system)\b/.test(t)) return { core: 'nes', console: 'NES' };
+  if (/\b(gb|game\s*boy)\b/.test(t)) return { core: 'gb', console: 'Game Boy' };
+  return null;
 }
 
 function decodeHtml(str = '') {
@@ -188,22 +212,26 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
 
   if (!words.length) return [];
 
-  let preferredCore = null;
+  let preferredSystem = null;
   const searchTerms = [];
   for (const w of words) {
-    if (!preferredCore && CONSOLE_ALIASES[w]) {
-      preferredCore = CONSOLE_ALIASES[w].core;
+    if (!preferredSystem && CONSOLE_ALIASES[w]) {
+      preferredSystem = CONSOLE_ALIASES[w];
     } else {
       searchTerms.push(w);
     }
   }
   const effectiveTerms = searchTerms.length ? searchTerms : words;
 
-  const lucene = effectiveTerms.map((t) => `"${t}"`).join(' AND ');
-  const q = `(${lucene}) AND mediatype:(software OR data)`;
+  const titleQuery = effectiveTerms.map((t) => `title:"${t}"`).join(' AND ');
+  const consoleHint = preferredSystem
+    ? `"${preferredSystem.console}" OR "${preferredSystem.core}"`
+    : 'nes OR snes OR gba OR gbc OR "game boy" OR n64 OR nds OR genesis OR rom';
+
+  const q = `(${titleQuery}) AND (${consoleHint}) AND mediatype:(software OR data)`;
   const searchUrl =
     `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}` +
-    `&fl[]=identifier&fl[]=title&fl[]=downloads&sort[]=downloads+desc&rows=16&output=json`;
+    `&fl[]=identifier&fl[]=title&rows=25&output=json`;
 
   const res = await fetch(searchUrl, {
     headers: { 'User-Agent': 'Raphael-WA-BOT/1.0' },
@@ -216,7 +244,7 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
   if (!docs.length) return [];
 
   const metaChecks = await Promise.allSettled(
-    docs.slice(0, 12).map(async (doc) => {
+    docs.slice(0, 20).map(async (doc) => {
       const mRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(doc.identifier)}`, {
         headers: { 'User-Agent': 'Raphael-WA-BOT/1.0' },
         signal: AbortSignal.timeout(10_000),
@@ -229,6 +257,8 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
 
   const candidates = [];
   const seen = new Set();
+  const junkFileRegex = /(images|jp2|scans|manual|cover|boxart|soundtrack|ost|music|video|movie|source|src|win32|win64|windows|linux|macos|android|apk|setup|installer|patch|ips|bps)/i;
+  const junkItemRegex = /\b(windows|ms-dos|dosbox|android|apk|pc\s*port|fangame|soundtrack|ost|magazine|manual)\b/i;
 
   for (const result of metaChecks) {
     if (result.status !== 'fulfilled' || !result.value) continue;
@@ -236,24 +266,42 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
 
     if (meta?.metadata?.['access-restricted-item'] === 'true') continue;
     const files = Array.isArray(meta?.files) ? meta.files : [];
-    const itemTitleNorm = String(doc.title || '').toLowerCase();
+    const itemTitle = String(doc.title || meta?.metadata?.title || '');
+    const itemSubjects = Array.isArray(meta?.metadata?.subject)
+      ? meta.metadata.subject.join(' ')
+      : String(meta?.metadata?.subject || '');
+    const itemContext = `${doc.identifier} ${itemTitle} ${itemSubjects}`;
+    const itemTitleNorm = itemTitle.toLowerCase();
+    const zipCount = files.filter((x) => x?.name?.toLowerCase().endsWith('.zip')).length;
 
     for (const f of files) {
       if (!f?.name || f.private === 'true') continue;
+      if (f.source && f.source !== 'original') continue;
 
       const ext = path.extname(f.name).toLowerCase();
-      const system = EXT_TO_CORE[ext];
-      if (!system) continue;
+      const baseName = path.basename(f.name);
+      const baseNorm = baseName.toLowerCase();
+
+      let system = EXT_TO_CORE[ext] || null;
+      const isZip = ext === '.zip';
+      if (!system && !isZip) continue;
+
+      if (isZip) {
+        if (junkFileRegex.test(baseNorm) || junkItemRegex.test(itemTitle)) continue;
+        system = detectConsoleFromText(`${baseName} ${itemContext}`) || preferredSystem;
+        if (!system) continue;
+      }
 
       const size = Number(f.size) || 0;
-      if (size < 1024 || size > MAX_ROM_BYTES) continue;
+      const maxSize = isZip ? (CONSOLE_MAX_ZIP_BYTES[system.core] || MAX_ROM_BYTES) : MAX_ROM_BYTES;
+      if (size < 4096 || size > maxSize) continue;
 
-      const baseNorm = path.basename(f.name).toLowerCase();
       const fileMatches = effectiveTerms.every((t) => baseNorm.includes(t));
       const itemMatches = effectiveTerms.every((t) => itemTitleNorm.includes(t));
       if (!fileMatches && !itemMatches) continue;
+      if (isZip && !fileMatches && zipCount > 3) continue;
 
-      const cleanTitle = cleanGameTitle(f.name) || String(doc.title || 'Juego Retro');
+      const cleanTitle = cleanGameTitle(fileMatches ? baseName : itemTitle) || itemTitle || 'Juego Retro';
       const dedupeKey = `${slugify(cleanTitle)}:${system.core}`;
       if (seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
@@ -262,14 +310,15 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
       const downloadUrl = `https://archive.org/download/${encodeURIComponent(doc.identifier)}/${encodedPath}`;
 
       let score = 0;
-      if (fileMatches) score += 10;
-      if (preferredCore && system.core === preferredCore) score += 20;
-      if (/\(usa\)|\(world\)|\(es\)|\(spain\)|\(europe\)/i.test(f.name)) score += 4;
-      if (/hack|beta|proto|demo|sample/i.test(f.name)) score -= 6;
+      if (!isZip) score += 8;
+      if (fileMatches) score += 12;
+      if (preferredSystem && system.core === preferredSystem.core) score += 20;
+      if (/\(usa\)|\(world\)|\(es\)|\(spain\)|\(europe\)|\(u\)|\(w\)/i.test(baseName)) score += 5;
+      if (/hack|beta|proto|demo|sample|mod|kaizo/i.test(`${baseName} ${itemTitle}`)) score -= 8;
 
       candidates.push({
         title: cleanTitle,
-        fileName: path.basename(f.name),
+        fileName: baseName,
         ext,
         core: system.core,
         console: system.console,
@@ -493,7 +542,7 @@ export default {
   run: async ({ msg, sock, args = [], usedPrefix, command, isOwner }) => {
     const argList = Array.isArray(args) ? args : [];
 
-    // 1) !buscarrom <nombre del juego> -> busca en Internet Archive y lo sube al elegir número
+    // 1) !buscarrom <nombre del juego> [consola]
     if (command === 'buscarrom') {
       if (!isAllowedOwner(msg, isOwner)) {
         return msg.reply('《✧》 Solo el creador del bot puede buscar e instalar ROMs.');
@@ -502,7 +551,7 @@ export default {
       const query = argList.join(' ').trim();
       if (!query) {
         return msg.reply(
-          `《✧》 Escribe el nombre del juego que quieres buscar.\n> Ejemplo: *${usedPrefix}buscarrom super mario bros*\n> Con consola: *${usedPrefix}buscarrom pokemon gba*`
+          `《✧》 Escribe el nombre del juego que quieres buscar.\n> Ejemplo: *${usedPrefix}buscarrom super mario nes*\n> Con consola: *${usedPrefix}buscarrom pokemon gba*`
         );
       }
 
@@ -512,7 +561,7 @@ export default {
         const results = await searchArchiveRoms(query, 10);
         if (!results.length) {
           return msg.reply(
-            `《✧》 No encontré ROMs públicos descargables para *${query}*.\n✎ Prueba con el nombre en inglés (ej. *super mario*, *contra*, *tetris*, *sonic*) o súbelo directo con *${usedPrefix}addjuego* / *${usedPrefix}addurl*.`
+            `《✧》 No encontré ROMs públicos descargables para *${query}*.\n✎ Prueba agregando la consola (ej. *${usedPrefix}buscarrom super mario nes* o *${usedPrefix}buscarrom pokemon gba*) o súbelo con *${usedPrefix}addjuego* / *${usedPrefix}addurl*.`
           );
         }
 
@@ -719,7 +768,7 @@ export default {
       return msg.reply(`《✧》 Se eliminó *${removed.title}* del catálogo.\n> ${sync.note}`);
     }
 
-    // 6) !clearitch -> limpia la lista de itch.io para dejar solo juegos del emulador
+    // 6) !clearitch
     if (command === 'clearitch') {
       if (!isAllowedOwner(msg, isOwner)) {
         return msg.reply('《✧》 Solo el creador del bot puede limpiar la lista.');
@@ -752,7 +801,7 @@ export default {
     const allGames = getAllPlayableList();
     if (!allGames.length) {
       return msg.reply(
-        `《✧》 Aún no hay juegos cargados.\n✎ Busca e instala uno con *${usedPrefix}buscarrom super mario bros* o súbelo con *${usedPrefix}addjuego*.`
+        `《✧》 Aún no hay juegos cargados.\n✎ Busca e instala uno con *${usedPrefix}buscarrom super mario nes* o súbelo con *${usedPrefix}addjuego*.`
       );
     }
 
