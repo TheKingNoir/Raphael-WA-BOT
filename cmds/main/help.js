@@ -21,7 +21,7 @@ const bodyMenu = `> ¡Hola!  *@$sender*
 const aliasMap = {
   economy: ['economy', 'economia', 'eco'],
   gacha: ['gacha', 'rpg'],
-  Games: ['Games', 'juegos'],
+  games: ['games', 'juegos'],
   downloads: ['downloads', 'descargas', 'dl'],
   profile: ['profile', 'perfil'],
   sockets: ['sockets', 'bots'],
