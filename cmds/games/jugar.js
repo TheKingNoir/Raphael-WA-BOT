@@ -258,7 +258,7 @@ async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
   const candidates = [];
   const seen = new Set();
   const junkFileRegex = /(images|jp2|scans|manual|cover|boxart|soundtrack|ost|music|video|movie|source|src|win32|win64|windows|linux|macos|android|apk|setup|installer|patch|ips|bps)/i;
-  const junkItemRegex = /\b(windows|ms-dos|dosbox|android|apk|pc\s*port|fangame|soundtrack|ost|magazine|manual)\b/i;
+  const junkItemRegex = /\b(windows|ms-dos|dosbox|android|apk|pc\s*port|fangame|soundtrack|ost|magazine|manual|thingiverse|lithophane|3d|stl|keychain|comb|map pieces)\b/i;
 
   for (const result of metaChecks) {
     if (result.status !== 'fulfilled' || !result.value) continue;
