@@ -514,7 +514,9 @@ async function sendGameCard(sock, chat, game, quoted) {
 *╰────────────────*
 
 ✎ *Toca el enlace para jugar:*
-${game.url}`;
+${game.url}
+
+> 💡 *Recomendación:* pon tu pantalla en forma *vertical* para mayor comodidad.`;
 
   if (game.cover) {
     try {
