@@ -5,12 +5,13 @@ import { promisify } from 'util';
 
 const execAsync = promisify(exec);
 
-// ==================== CONFIGURA ESTO UNA SOLA VEZ ====================
-const BASE_EMU_URL = 'https://raphaelbot.com/pesta%C3%B1as/juegos.html'; // Verifica que sea tu dominio exacto
-const WEB_REPO_DIR = '/root/Raphael-pag';                                // Ruta del repo web clonado en el VPS
-const AUTO_GIT_PUSH = true;                                              // Sube los juegos solos a GitHub
-const OWNER_NUMBERS = ['584125891414'];                                  // Números autorizados para gestionar juegos
-// =====================================================================
+// ==================== CONFIGURACIÓN ====================
+const BASE_EMU_URL = 'https://raphaelbot.com/pesta%C3%B1as/juegos.html';
+const WEB_REPO_DIR = '/root/Raphael-pag';
+const AUTO_GIT_PUSH = true;
+const OWNER_NUMBERS = ['584125891414'];
+const MAX_ROM_BYTES = 45 * 1024 * 1024; // 45 MB máx. para GitHub Pages
+// =======================================================
 
 const WEB_PESTANAS_DIR = path.join(WEB_REPO_DIR, 'pestañas');
 const GAMES_DIR = path.join(WEB_PESTANAS_DIR, 'juegos');
@@ -35,6 +36,7 @@ const EXT_TO_CORE = {
 
 const CONSOLE_ALIASES = {
   nes: { core: 'nes', console: 'NES' },
+  nintendo: { core: 'nes', console: 'NES' },
   gba: { core: 'gba', console: 'GBA' },
   gb: { core: 'gb', console: 'Game Boy' },
   gbc: { core: 'gbc', console: 'Game Boy Color' },
@@ -69,6 +71,22 @@ function slugify(text = '') {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || `juego-${Date.now()}`;
+}
+
+function formatBytes(bytes = 0) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function cleanGameTitle(rawName = '') {
+  return path.basename(rawName, path.extname(rawName))
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/[_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function decodeHtml(str = '') {
@@ -125,6 +143,7 @@ async function fetchItchFeed(tag = '', limit = 15) {
 
   const res = await fetch(feedUrl, {
     headers: { 'User-Agent': 'Mozilla/5.0 (Raphael-WA-BOT)' },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`itch.io respondió con estado ${res.status}`);
 
@@ -158,6 +177,113 @@ async function fetchItchFeed(tag = '', limit = 15) {
   return games;
 }
 
+async function searchArchiveRoms(rawQuery = '', maxResults = 10) {
+  const words = rawQuery
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+
+  if (!words.length) return [];
+
+  let preferredCore = null;
+  const searchTerms = [];
+  for (const w of words) {
+    if (!preferredCore && CONSOLE_ALIASES[w]) {
+      preferredCore = CONSOLE_ALIASES[w].core;
+    } else {
+      searchTerms.push(w);
+    }
+  }
+  const effectiveTerms = searchTerms.length ? searchTerms : words;
+
+  const lucene = effectiveTerms.map((t) => `"${t}"`).join(' AND ');
+  const q = `(${lucene}) AND mediatype:(software OR data)`;
+  const searchUrl =
+    `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}` +
+    `&fl[]=identifier&fl[]=title&fl[]=downloads&sort[]=downloads+desc&rows=16&output=json`;
+
+  const res = await fetch(searchUrl, {
+    headers: { 'User-Agent': 'Raphael-WA-BOT/1.0' },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Internet Archive respondió ${res.status}`);
+
+  const json = await res.json();
+  const docs = json?.response?.docs || [];
+  if (!docs.length) return [];
+
+  const metaChecks = await Promise.allSettled(
+    docs.slice(0, 12).map(async (doc) => {
+      const mRes = await fetch(`https://archive.org/metadata/${encodeURIComponent(doc.identifier)}`, {
+        headers: { 'User-Agent': 'Raphael-WA-BOT/1.0' },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!mRes.ok) return null;
+      const meta = await mRes.json();
+      return { doc, meta };
+    })
+  );
+
+  const candidates = [];
+  const seen = new Set();
+
+  for (const result of metaChecks) {
+    if (result.status !== 'fulfilled' || !result.value) continue;
+    const { doc, meta } = result.value;
+
+    if (meta?.metadata?.['access-restricted-item'] === 'true') continue;
+    const files = Array.isArray(meta?.files) ? meta.files : [];
+    const itemTitleNorm = String(doc.title || '').toLowerCase();
+
+    for (const f of files) {
+      if (!f?.name || f.private === 'true') continue;
+
+      const ext = path.extname(f.name).toLowerCase();
+      const system = EXT_TO_CORE[ext];
+      if (!system) continue;
+
+      const size = Number(f.size) || 0;
+      if (size < 1024 || size > MAX_ROM_BYTES) continue;
+
+      const baseNorm = path.basename(f.name).toLowerCase();
+      const fileMatches = effectiveTerms.every((t) => baseNorm.includes(t));
+      const itemMatches = effectiveTerms.every((t) => itemTitleNorm.includes(t));
+      if (!fileMatches && !itemMatches) continue;
+
+      const cleanTitle = cleanGameTitle(f.name) || String(doc.title || 'Juego Retro');
+      const dedupeKey = `${slugify(cleanTitle)}:${system.core}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      const encodedPath = f.name.split('/').map(encodeURIComponent).join('/');
+      const downloadUrl = `https://archive.org/download/${encodeURIComponent(doc.identifier)}/${encodedPath}`;
+
+      let score = 0;
+      if (fileMatches) score += 10;
+      if (preferredCore && system.core === preferredCore) score += 20;
+      if (/\(usa\)|\(world\)|\(es\)|\(spain\)|\(europe\)/i.test(f.name)) score += 4;
+      if (/hack|beta|proto|demo|sample/i.test(f.name)) score -= 6;
+
+      candidates.push({
+        title: cleanTitle,
+        fileName: path.basename(f.name),
+        ext,
+        core: system.core,
+        console: system.console,
+        size,
+        downloadUrl,
+        score,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score || a.size - b.size);
+  return candidates.slice(0, maxResults);
+}
+
 async function syncGitIfEnabled(commitMsg) {
   if (!AUTO_GIT_PUSH) return { ok: true, note: 'Disponible al instante en tu VPS.' };
   const safeMsg = commitMsg.replace(/"/g, '');
@@ -173,6 +299,29 @@ async function syncGitIfEnabled(commitMsg) {
       note: `Guardado localmente, pero falló git push: ${err.stderr?.trim() || err.message}`,
     };
   }
+}
+
+async function saveRomAndPublish({ buffer, title, ext, system }) {
+  ensureDirs();
+  const slug = slugify(title);
+  const finalFile = `${slug}${ext}`;
+
+  fs.writeFileSync(path.join(ROMS_DIR, finalFile), buffer);
+
+  const catalog = loadCatalog();
+  catalog[slug] = {
+    title: title.toUpperCase(),
+    console: system.console,
+    core: system.core,
+    rom: `./juegos/roms/${finalFile}`,
+    desc: `Clásico de ${system.console}. Controles táctiles y guardado local.`,
+    cover: catalog[slug]?.cover || '',
+  };
+  saveCatalog(catalog);
+
+  const sync = await syncGitIfEnabled(`Agregar juego ${title}`);
+  const num = Object.keys(catalog).indexOf(slug) + 1;
+  return { slug, num, sync };
 }
 
 function extractMedia(msg, type) {
@@ -212,6 +361,33 @@ async function downloadBuffer(found, mediaType) {
   return Buffer.concat(chunks);
 }
 
+async function downloadRemoteRom(url) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Raphael-WA-BOT)' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('Archivo restringido en el servidor origen (elige otra opción).');
+  }
+  if (!res.ok) {
+    throw new Error(`No se pudo descargar (HTTP ${res.status}).`);
+  }
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (contentType.includes('text/html')) {
+    throw new Error('El enlace devolvió una página web en vez de un archivo ROM.');
+  }
+  const arr = await res.arrayBuffer();
+  const buffer = Buffer.from(arr);
+  if (buffer.length < 1024) {
+    throw new Error('El archivo descargado está vacío o dañado.');
+  }
+  if (buffer.length > MAX_ROM_BYTES) {
+    throw new Error(`El archivo pesa ${formatBytes(buffer.length)} y supera el límite de 45 MB.`);
+  }
+  return buffer;
+}
+
 function getAllPlayableList() {
   const baseUrlDir = BASE_EMU_URL.replace(/[^/]+$/, '');
   const emuList = Object.entries(loadCatalog()).map(([key, g]) => ({
@@ -236,6 +412,52 @@ function clearPending(key) {
   pendingSelections.delete(key);
 }
 
+function registerNumberListener({ sock, msg, max, onSelect }) {
+  if (!sock?.ev) return;
+  const key = `${msg.chat}:${cleanId(msg.sender)}`;
+  clearPending(key);
+
+  const targetIds = new Set(
+    [msg.sender, msg.key?.participant, msg.key?.participantAlt]
+      .filter(Boolean)
+      .map(cleanId)
+  );
+
+  const listener = async ({ messages }) => {
+    for (const m of messages || []) {
+      if (!m?.message || m.key?.fromMe) continue;
+      if (m.key?.remoteJid !== msg.chat) continue;
+
+      const incomingSender = m.key?.participant || m.key?.remoteJid;
+      const incomingIds = [incomingSender, m.key?.participantAlt]
+        .filter(Boolean)
+        .map(cleanId);
+
+      if (!incomingIds.some((id) => targetIds.has(id))) continue;
+
+      const inner = m.message?.ephemeralMessage?.message || m.message;
+      const text = (
+        inner?.conversation ||
+        inner?.extendedTextMessage?.text ||
+        ''
+      ).trim();
+
+      if (!/^\d+$/.test(text)) continue;
+
+      const index = parseInt(text, 10) - 1;
+      if (index < 0 || index >= max) continue;
+
+      clearPending(key);
+      await onSelect(index, m).catch(() => {});
+      return;
+    }
+  };
+
+  const timer = setTimeout(() => clearPending(key), 60_000);
+  pendingSelections.set(key, { sock, listener, timer });
+  sock.ev.on('messages.upsert', listener);
+}
+
 async function sendGameCard(sock, chat, game, quoted) {
   const caption = `*╭──「 ✦ ${game.name.toUpperCase()} ✦ 」*
 │ ❖ Tipo › *${game.tag}*
@@ -255,13 +477,142 @@ ${game.url}`;
 }
 
 export default {
-  command: ['jugar', 'juegos', 'addjuego', 'portadajuego', 'deljuego', 'mapitch'],
+  command: [
+    'retroplay',
+    'juegos',
+    'buscarrom',
+    'addjuego',
+    'addurl',
+    'portadajuego',
+    'deljuego',
+    'mapitch',
+    'clearitch',
+  ],
   category: 'games',
-  description: 'Gestiona ROMs del emulador, mapea itch.io y permite abrir juegos por número.',
+  description: 'Busca, sube y ejecuta juegos retro en el emulador web de Raphael.',
   run: async ({ msg, sock, args = [], usedPrefix, command, isOwner }) => {
     const argList = Array.isArray(args) ? args : [];
 
-    // 1) !addjuego <Nombre> [| consola]
+    // 1) !buscarrom <nombre del juego> -> busca en Internet Archive y lo sube al elegir número
+    if (command === 'buscarrom') {
+      if (!isAllowedOwner(msg, isOwner)) {
+        return msg.reply('《✧》 Solo el creador del bot puede buscar e instalar ROMs.');
+      }
+
+      const query = argList.join(' ').trim();
+      if (!query) {
+        return msg.reply(
+          `《✧》 Escribe el nombre del juego que quieres buscar.\n> Ejemplo: *${usedPrefix}buscarrom super mario bros*\n> Con consola: *${usedPrefix}buscarrom pokemon gba*`
+        );
+      }
+
+      await msg.reply(`✎ Buscando ROMs de *${query}* en Internet Archive...`);
+
+      try {
+        const results = await searchArchiveRoms(query, 10);
+        if (!results.length) {
+          return msg.reply(
+            `《✧》 No encontré ROMs públicos descargables para *${query}*.\n✎ Prueba con el nombre en inglés (ej. *super mario*, *contra*, *tetris*, *sonic*) o súbelo directo con *${usedPrefix}addjuego* / *${usedPrefix}addurl*.`
+          );
+        }
+
+        const lines = results
+          .map((r, i) => `│ ${i + 1}. *${r.title}* _(${r.console} · ${formatBytes(r.size)})_`)
+          .join('\n');
+
+        await msg.reply(
+          `*╭──「 ✦ 𝐑𝐎𝐌𝐒 𝐄𝐍𝐂𝐎𝐍𝐓𝐑𝐀𝐃𝐎𝐒 ✦ 」*\n${lines}\n*╰────────────────*\n\n✎ Responde solo con el *número* para descargarlo e instalarlo en tu emulador (60 segundos).`
+        );
+
+        registerNumberListener({
+          sock,
+          msg,
+          max: results.length,
+          onSelect: async (idx, replyMsg) => {
+            const picked = results[idx];
+            await sock.sendMessage(
+              msg.chat,
+              { text: `✎ Descargando e instalando *${picked.title}* (${picked.console} · ${formatBytes(picked.size)})...` },
+              { quoted: replyMsg }
+            );
+
+            try {
+              const buffer = await downloadRemoteRom(picked.downloadUrl);
+              const { slug, num, sync } = await saveRomAndPublish({
+                buffer,
+                title: picked.title,
+                ext: picked.ext,
+                system: { core: picked.core, console: picked.console },
+              });
+
+              await sock.sendMessage(
+                msg.chat,
+                {
+                  text:
+                    `《✧》 *${picked.title}* instalado en el emulador.\n` +
+                    `│ ❖ Número en ${usedPrefix}retroplay › *#${num}*\n` +
+                    `│ ❖ Consola › *${picked.console}*\n` +
+                    `│ ❖ Enlace › ${BASE_EMU_URL}?game=${slug}\n` +
+                    `│ ❖ Estado › ${sync.note}\n\n` +
+                    `✎ Tip: responde a una imagen con *${usedPrefix}portadajuego ${num}* para ponerle portada.`,
+                },
+                { quoted: replyMsg }
+              );
+            } catch (err) {
+              await sock.sendMessage(
+                msg.chat,
+                { text: `《✧》 Error al instalar *${picked.title}*: *${err.message}*` },
+                { quoted: replyMsg }
+              );
+            }
+          },
+        });
+      } catch (err) {
+        return msg.reply(`《✧》 Error buscando en Internet Archive: *${err.message}*`);
+      }
+      return;
+    }
+
+    // 2) !addurl <URL directa> <Nombre> [| consola]
+    if (command === 'addurl') {
+      if (!isAllowedOwner(msg, isOwner)) {
+        return msg.reply('《✧》 Solo el creador del bot puede agregar juegos.');
+      }
+
+      const url = (argList[0] || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        return msg.reply(
+          `《✧》 Uso correcto:\n> *${usedPrefix}addurl https://ejemplo.com/mario.nes Super Mario Bros*\n> Si es .zip: *${usedPrefix}addurl https://ejemplo.com/mario.zip Super Mario Bros | nes*`
+        );
+      }
+
+      const rest = argList.slice(1).join(' ').trim();
+      const [rawTitle, rawConsole] = rest.split('|').map((s) => (s || '').trim());
+      const cleanUrlPath = url.split('?')[0].split('#')[0];
+      const ext = path.extname(cleanUrlPath).toLowerCase();
+      const defaultName = cleanGameTitle(decodeURIComponent(path.basename(cleanUrlPath) || 'Juego Retro'));
+      const title = (rawTitle || defaultName).trim();
+
+      const system = rawConsole ? CONSOLE_ALIASES[rawConsole.toLowerCase()] : EXT_TO_CORE[ext];
+      if (!system || (!EXT_TO_CORE[ext] && ext !== '.zip')) {
+        return msg.reply(
+          `《✧》 No pude detectar la consola. Indica al final \`| nes\`, \`| gba\`, \`| snes\`, \`| sega\`, \`| n64\` o \`| nds\`.`
+        );
+      }
+
+      await msg.reply(`✎ Descargando *${title}* (${system.console})...`);
+      try {
+        const buffer = await downloadRemoteRom(url);
+        const { slug, num, sync } = await saveRomAndPublish({ buffer, title, ext, system });
+        return msg.reply(
+          `《✧》 *${title}* agregado al emulador.\n│ ❖ Número › *#${num}*\n│ ❖ Consola › *${system.console}*\n│ ❖ Enlace › ${BASE_EMU_URL}?game=${slug}\n│ ❖ Estado › ${sync.note}`
+        );
+      } catch (err) {
+        return msg.reply(`《✧》 Error al descargar el ROM: *${err.message}*`);
+      }
+    }
+
+    // 3) !addjuego <Nombre> [| consola] (respondiendo a documento ROM)
     if (command === 'addjuego') {
       if (!isAllowedOwner(msg, isOwner)) {
         return msg.reply('《✧》 Solo el creador del bot puede agregar juegos.');
@@ -293,28 +644,9 @@ export default {
       }
 
       await msg.reply(`✎ Guardando *${title}* (${system.console})...`);
-
       try {
-        ensureDirs();
         const buffer = await downloadBuffer(found, 'document');
-        const slug = slugify(title);
-        const finalFile = `${slug}${ext}`;
-
-        fs.writeFileSync(path.join(ROMS_DIR, finalFile), buffer);
-
-        const catalog = loadCatalog();
-        catalog[slug] = {
-          title: title.toUpperCase(),
-          console: system.console,
-          core: system.core,
-          rom: `./juegos/roms/${finalFile}`,
-          desc: `Clásico de ${system.console}. Controles táctiles y guardado local.`,
-          cover: catalog[slug]?.cover || '',
-        };
-        saveCatalog(catalog);
-
-        const sync = await syncGitIfEnabled(`Agregar juego ${title}`);
-        const num = Object.keys(catalog).indexOf(slug) + 1;
+        const { slug, num, sync } = await saveRomAndPublish({ buffer, title, ext, system });
         return msg.reply(
           `《✧》 *${title}* agregado al catálogo.\n│ ❖ Número › *#${num}*\n│ ❖ Consola › *${system.console}*\n│ ❖ Enlace › ${BASE_EMU_URL}?game=${slug}\n│ ❖ Estado › ${sync.note}\n\n✎ Tip: responde a una imagen con *${usedPrefix}portadajuego ${num}* para ponerle portada.`
         );
@@ -323,7 +655,7 @@ export default {
       }
     }
 
-    // 2) !portadajuego <número> (respondiendo a una imagen)
+    // 4) !portadajuego <número> (respondiendo a una imagen)
     if (command === 'portadajuego') {
       if (!isAllowedOwner(msg, isOwner)) {
         return msg.reply('《✧》 Solo el creador del bot puede editar portadas.');
@@ -358,7 +690,7 @@ export default {
       }
     }
 
-    // 3) !deljuego <número>
+    // 5) !deljuego <número>
     if (command === 'deljuego') {
       if (!isAllowedOwner(msg, isOwner)) {
         return msg.reply('《✧》 Solo el creador del bot puede eliminar juegos.');
@@ -387,7 +719,16 @@ export default {
       return msg.reply(`《✧》 Se eliminó *${removed.title}* del catálogo.\n> ${sync.note}`);
     }
 
-    // 4) !mapitch [etiqueta] -> mapea juegos web gratis de itch.io
+    // 6) !clearitch -> limpia la lista de itch.io para dejar solo juegos del emulador
+    if (command === 'clearitch') {
+      if (!isAllowedOwner(msg, isOwner)) {
+        return msg.reply('《✧》 Solo el creador del bot puede limpiar la lista.');
+      }
+      saveItchGames([]);
+      return msg.reply(`《✧》 Lista de itch.io limpiada. Ahora *${usedPrefix}retroplay* mostrará solo tus juegos del emulador.`);
+    }
+
+    // 7) !mapitch [etiqueta]
     if (command === 'mapitch') {
       const tag = (argList[0] || '').trim();
       await msg.reply(`✎ Mapeando juegos web gratis de itch.io${tag ? ` (*${tag}*)` : ''}...`);
@@ -400,28 +741,26 @@ export default {
 
         saveItchGames(fetched);
         return msg.reply(
-          `《✧》 Se mapearon *${fetched.length} juegos* desde itch.io.\n✎ Usa *${usedPrefix}jugar* para ver la lista y elegir por número.`
+          `《✧》 Se mapearon *${fetched.length} juegos* desde itch.io.\n✎ Usa *${usedPrefix}retroplay* para ver la lista y elegir por número.`
         );
       } catch (err) {
         return msg.reply(`《✧》 No se pudo consultar itch.io: *${err.message}*`);
       }
     }
 
-    // 5) !jugar -> lista numerada + respuesta rápida de 60 segundos
+    // 8) !retroplay -> lista numerada + respuesta rápida de 60 segundos
     const allGames = getAllPlayableList();
     if (!allGames.length) {
       return msg.reply(
-        `《✧》 Aún no hay juegos cargados.\n✎ Sube un ROM con *${usedPrefix}addjuego* o mapea juegos web con *${usedPrefix}mapitch*.`
+        `《✧》 Aún no hay juegos cargados.\n✎ Busca e instala uno con *${usedPrefix}buscarrom super mario bros* o súbelo con *${usedPrefix}addjuego*.`
       );
     }
 
-    const key = `${msg.chat}:${cleanId(msg.sender)}`;
     const directArg = (argList[0] || '').trim();
-
     if (/^\d+$/.test(directArg)) {
       const idx = parseInt(directArg, 10) - 1;
       if (idx >= 0 && idx < allGames.length) {
-        clearPending(key);
+        clearPending(`${msg.chat}:${cleanId(msg.sender)}`);
         return sendGameCard(sock, msg.chat, allGames[idx], msg);
       }
     }
@@ -431,47 +770,13 @@ export default {
       `*╭──「 ✦ 𝐙𝐎𝐍𝐀 𝐃𝐄 𝐉𝐔𝐄𝐆𝐎𝐒 ✦ 」*\n${lines}\n*╰────────────────*\n\n✎ Responde solo con el *número* del juego para abrirlo (tienes 60 segundos).`
     );
 
-    if (!sock?.ev) return;
-    clearPending(key);
-
-    const targetIds = new Set(
-      [msg.sender, msg.key?.participant, msg.key?.participantAlt]
-        .filter(Boolean)
-        .map(cleanId)
-    );
-
-    const listener = async ({ messages }) => {
-      for (const m of messages || []) {
-        if (!m?.message || m.key?.fromMe) continue;
-        if (m.key?.remoteJid !== msg.chat) continue;
-
-        const incomingSender = m.key?.participant || m.key?.remoteJid;
-        const incomingIds = [incomingSender, m.key?.participantAlt]
-          .filter(Boolean)
-          .map(cleanId);
-
-        if (!incomingIds.some((id) => targetIds.has(id))) continue;
-
-        const inner = m.message?.ephemeralMessage?.message || m.message;
-        const text = (
-          inner?.conversation ||
-          inner?.extendedTextMessage?.text ||
-          ''
-        ).trim();
-
-        if (!/^\d+$/.test(text)) continue;
-
-        const index = parseInt(text, 10) - 1;
-        if (index < 0 || index >= allGames.length) continue;
-
-        clearPending(key);
-        await sendGameCard(sock, msg.chat, allGames[index], m).catch(() => {});
-        return;
-      }
-    };
-
-    const timer = setTimeout(() => clearPending(key), 60_000);
-    pendingSelections.set(key, { sock, listener, timer });
-    sock.ev.on('messages.upsert', listener);
+    registerNumberListener({
+      sock,
+      msg,
+      max: allGames.length,
+      onSelect: async (idx, replyMsg) => {
+        await sendGameCard(sock, msg.chat, allGames[idx], replyMsg);
+      },
+    });
   },
 };
