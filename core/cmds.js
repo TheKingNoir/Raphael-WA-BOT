@@ -67,9 +67,16 @@ export const commands = {
       { name: "serieinfo", alias: ["ainfo", "animeinfo"], uso: "_(nombre)_", desc: "Información de un anime." },
       { name: "serielist", alias: ["slist", "animelist"], uso: "", desc: "Listar series del bot." },
       { name: "setfavourite", alias: ["setfav", "setfavourite"], uso: "_(waifu)_", desc: "Establecer tu claim favorito." },
-      { name: "deletefav", alias: ["deletefav", "delfav"], uso: "_(waifu)_", desc: "Borrar tu claim favorito." },
+      { name: "deletefav", alias: ["deletefav", "delfav"], uso: "", desc: "Borrar tu claim favorito." },
       { name: "setclaimmsg", alias: ["setclaim", "setclaimmsg"], uso: "_(texto)_", desc: "Modificar el mensaje al reclamar un personaje." },
       { name: "delclaimmsg", alias: ["delclaimmsg", "resetclaimmsg"], uso: "", desc: "Restablecer el mensaje al reclamar un personaje." },
+    ],
+  },
+  games: {
+    name: '`𝐆𝐀𝐌𝐄𝐒`',
+    desc: 'Comandos de *Games* para ver la lista y abrir juegos retro.',
+    cmds: [
+      { name: "retroplay", alias: ["retroplay", "juegos"], uso: "_(numero)_", desc: "Ver juegos disponibles o abrir uno por número." },
     ],
   },
   downloads: {
@@ -132,6 +139,13 @@ export const commands = {
       { name: "autoresponder disable", alias: ["autoresponder disable"], uso: "_(numero|mencion)_", desc: "Bloquear el autoresponder IA de un sub-bot." },
       { name: "autoresponder enable", alias: ["autoresponder enable"], uso: "_(numero|mencion)_", desc: "Desbloquear el autoresponder IA de un sub-bot." },
       { name: "autoresponder list", alias: ["autoresponder list"], uso: "", desc: "Ver la lista de sub-bots con IA bloqueada." },
+      { name: "buscarrom", alias: ["buscarrom"], uso: "_(nombre) [consola]_", desc: "Buscar e instalar ROMs desde Internet Archive." },
+      { name: "addjuego", alias: ["addjuego"], uso: "_(nombre) [| consola]_", desc: "Subir un ROM enviado como documento." },
+      { name: "addurl", alias: ["addurl"], uso: "_(url) (nombre) [| consola]_", desc: "Descargar e instalar un ROM desde enlace directo." },
+      { name: "portadajuego", alias: ["portadajuego"], uso: "_(numero)_", desc: "Cambiar la portada de un juego respondiendo a una imagen." },
+      { name: "deljuego", alias: ["deljuego"], uso: "_(numero)_", desc: "Eliminar un juego del catálogo y del servidor." },
+      { name: "mapitch", alias: ["mapitch"], uso: "_(etiqueta)_", desc: "Mapear juegos web gratis de itch.io." },
+      { name: "clearitch", alias: ["clearitch"], uso: "", desc: "Limpiar la lista de juegos de itch.io." },
     ],
   },
   sockets: {
