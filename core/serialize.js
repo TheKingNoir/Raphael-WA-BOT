@@ -1,3 +1,4 @@
+import { cacheViewOnce } from "./viewonceCache.js";
 import { proto, delay, areJidsSameUser, generateWAMessage, generateWAMessageFromContent, generateWAMessageContent, generateForwardMessageContent, prepareWAMessageMedia, downloadContentFromMessage, getContentType, getDevice, extractMessageContent, jidDecode, jidNormalizedUser } from 'baileys';
 import fs from 'fs';
 import axios from 'axios';
@@ -47,6 +48,49 @@ class BoundedMap {
 const groupMetaCache = new Map();
 const rawMetaCache = new Map();
 const lidCache = new BoundedMap(2000, 24 * 60 * 60_000);
+const _lidPersistent = {};
+let _lidSaveTimer = null;
+const _origLidSet = lidCache.set.bind(lidCache);
+lidCache.set = (k, v) => {
+  const res = _origLidSet(k, v);
+  if (typeof k === 'string' && k.endsWith('@lid') && typeof v === 'string' && v.endsWith('@s.whatsapp.net')) {
+    if (_lidPersistent[k] !== v) {
+      _lidPersistent[k] = v;
+      clearTimeout(_lidSaveTimer);
+      _lidSaveTimer = setTimeout(() => {
+        try {
+          const tmp = './data/lid_overrides.json.tmp';
+          fs.writeFileSync(tmp, JSON.stringify(_lidPersistent, null, 2));
+          fs.renameSync(tmp, './data/lid_overrides.json');
+        } catch {}
+      }, 2500);
+    }
+  }
+  return res;
+};
+try {
+  const _ov = JSON.parse(fs.readFileSync('./data/lid_overrides.json', 'utf8'));
+  for (const [k, v] of Object.entries(_ov)) {
+    if (typeof v === 'string' && v.endsWith('@s.whatsapp.net')) {
+      const lidKey = k.endsWith('@lid') ? k : `${k}@lid`;
+      _lidPersistent[lidKey] = v;
+      _origLidSet(lidKey, v);
+    }
+  }
+} catch {}
+try {
+  try {
+  const _ov = JSON.parse(fs.readFileSync('./data/lid_overrides.json', 'utf8'));
+  for (const [k, v] of Object.entries(_ov)) lidCache.set(k, v);
+} catch {}
+  const _jc = JSON.parse(fs.readFileSync('./data/jids_cache.json', 'utf8'));
+  for (const [k, v] of Object.entries(_jc)) {
+    if (typeof v === 'string' && v.endsWith('@s.whatsapp.net')) {
+      const lidKey = k.endsWith('@lid') ? k : `${k}@lid`;
+      lidCache.set(lidKey, v);
+    }
+  }
+} catch {}
 const lidNegativeCache = new BoundedMap(5000, 5 * 60_000);
 const usernameCache = new BoundedMap(2000, 24 * 60 * 60_000);
 const usernameNegativeCache = new BoundedMap(5000, 10 * 60_000);
@@ -386,6 +430,7 @@ function createMessageCache(max = 1000) {
         const cacheKey = `${m.key.remoteJid}:${m.key.id}`;
         map.delete(cacheKey);
         map.set(cacheKey, m.message);
+      cacheViewOnce(m);
         while (map.size > max) {
           map.delete(map.keys().next().value);
         }
