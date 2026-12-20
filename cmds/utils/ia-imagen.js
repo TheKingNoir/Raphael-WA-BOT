@@ -14,10 +14,14 @@ async function getImage(msg) {
   return buf;
 }
 
+const API_KEY = process.env.API_SECRET || process.env.RAPHAEL_API_KEY || '';
+
 async function callApi(endpoint, payload) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (API_KEY) headers['x-api-key'] = API_KEY;
   const res = await fetch(`${API_URL}${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
   const data = await res.json();
