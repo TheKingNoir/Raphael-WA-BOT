@@ -27,6 +27,8 @@ async function callApi(endpoint, payload) {
 
 export default {
   command: ['crear', 'imaginar', 'flux', 'editar', 'editimg'],
+  category: 'ia-imagen',
+  description: 'Crea una imagen desde texto (!crear <prompt>) o edita una imagen respondida (!editar <cambio>).',
   run: async ({ msg, sock, args = [], usedPrefix = '!', command = '', text = '' }) => {
     const jid = msg.key.remoteJid;
     const sender = msg.key.participant || jid;

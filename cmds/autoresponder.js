@@ -4,7 +4,7 @@ const DB_FILE = './data/autoresponder.json';
 const API_URL = 'http://127.0.0.1:3010/chat';
 const API_KEY = 'raphael_ai_2026_secreto';
 const CREATOR_NUM = '584125891414';
-const ALLOWED_CATS = /(economy|gacha|downloads|profile)/i;
+const ALLOWED_CATS = /(economy|gacha|downloads|profile|ia-imagen)/i;
 const cooldowns = new Map();
 const NAMES_FILE = './data/names_cache.json';
 const namesCache = (() => { try { return JSON.parse(fs.readFileSync(NAMES_FILE, 'utf8')); } catch { return {}; } })();
