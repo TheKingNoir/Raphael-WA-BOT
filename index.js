@@ -114,6 +114,8 @@ if (methodCodeQR) {
     phoneInput = readlineSync.question("");
     phoneNumber = normalizePhone(phoneInput);
   }
+} else if (!fs.existsSync("./Sessions/Owner/creds.db") && !process.stdin.isTTY) {
+  log.warn("Sin sesión del principal en modo PM2 (sin TTY). Ejecuta node index.js manualmente para vincular.");
 } else if (!fs.existsSync("./Sessions/Owner/creds.db")) {
   opcion = readlineSync.question(chalk.bold.white("\nSeleccione una opción:\n") + chalk.blueBright("1. Con código QR\n") + chalk.cyan("2. Con código de texto de 8 dígitos\n--> "));
   while (!/^[1-2]$/.test(opcion)) {
@@ -286,7 +288,17 @@ export async function startBot(forceVersionRefresh = false) {
         remove(sock);
         const reason = new Boom(lastDisconnect?.error)?.output?.statusCode || 0;
 
-        if ([DisconnectReason.loggedOut, DisconnectReason.forbidden, DisconnectReason.multideviceMismatch].includes(reason)) {
+        if (reason === DisconnectReason.forbidden) {
+        global.__forbiddenCount = (global.__forbiddenCount || 0) + 1;
+        if (global.__forbiddenCount < 3) {
+          log.warn(`Desconexión 403 temporal (${global.__forbiddenCount}/3). Reintentando en 10s sin borrar sesión...`);
+          botReady = false;
+          isRestarting = false;
+          setTimeout(() => { try { process.exit(1); } catch {} }, 10000);
+          return;
+        }
+      }
+      if ([DisconnectReason.loggedOut, DisconnectReason.forbidden, DisconnectReason.multideviceMismatch].includes(reason)) {
           log.warn(`Principal desvinculado (${reason}) — limpiando sesión...`);
           botReady = false;
           isRestarting = false;

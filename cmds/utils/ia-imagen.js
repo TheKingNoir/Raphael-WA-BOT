@@ -4,10 +4,23 @@ const API_URL = 'http://127.0.0.1:3010';
 const cooldowns = new Map();
 const blockedRegex = /\b(nsfw|porn|porno|xxx|hentai|nude|nudes|naked|desnud[oa]s?|sin ropa|pene|vagina|tetas|boobs|tits|pussy|dick|cock|sexo|sex|erotic|erotico|gore|decapitado|suicidio|suicide|cp|loli|shota|pedofil|violacion|rape)\b/i;
 
+function unwrapMsg(m) {
+  if (!m) return null;
+  if (m.ephemeralMessage?.message) return unwrapMsg(m.ephemeralMessage.message);
+  if (m.viewOnceMessage?.message) return unwrapMsg(m.viewOnceMessage.message);
+  if (m.viewOnceMessageV2?.message) return unwrapMsg(m.viewOnceMessageV2.message);
+  return m;
+}
+
 async function getImage(msg) {
-  const ctx = msg.message?.extendedTextMessage?.contextInfo;
-  const imgMsg = msg.message?.imageMessage || ctx?.quotedMessage?.imageMessage;
-  if (!imgMsg) return null;
+  const m = unwrapMsg(msg.message);
+  const ctx = m?.extendedTextMessage?.contextInfo || m?.imageMessage?.contextInfo || m?.audioMessage?.contextInfo;
+  const qm = unwrapMsg(ctx?.quotedMessage || msg.quoted?.message);
+  const imgMsg = m?.imageMessage || qm?.imageMessage;
+  if (!imgMsg) {
+    if (msg.quoted?.type === 'imageMessage' && msg.quoted?.download) return await msg.quoted.download();
+    return null;
+  }
   const stream = await downloadContentFromMessage(imgMsg, 'image');
   let buf = Buffer.alloc(0);
   for await (const chunk of stream) buf = Buffer.concat([buf, chunk]);

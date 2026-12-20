@@ -1,3 +1,5 @@
+import { textToVoiceNote } from '../core/tts.js';
+const voiceModeUsers = new Set();
 import fs from 'fs';
 
 const DB_FILE = './data/autoresponder.json';
@@ -41,11 +43,13 @@ export async function before({ msg, sock }) {
   if (sock.isSubBot && subAi?.disabled?.[subNum]) return;
   const subProfile = sock.isSubBot ? (subAi?.profiles?.[subNum] || null) : null;
 
-  const text = (msg.text || '').trim();
-  if (!text || /^[!.#\/$][a-zA-Z0-9]/.test(text)) return;
+  const _audioNode = msg.message?.audioMessage || msg.message?.ephemeralMessage?.message?.audioMessage || (msg.type === 'audioMessage' ? msg.content : null);
+  const isAudioMsg = Boolean(_audioNode);
+  let text = (msg.text || '').trim();
+  if ((!text && !isAudioMsg) || (text && /^[!.#\/$][a-zA-Z0-9]/.test(text))) return;
 
   const botIds = [cleanId(sock.user?.id), cleanId(sock.user?.lid)].filter(Boolean);
-  const ctx = msg.message?.extendedTextMessage?.contextInfo || msg.message?.imageMessage?.contextInfo || {};
+  const ctx = msg.message?.extendedTextMessage?.contextInfo || msg.message?.imageMessage?.contextInfo || _audioNode?.contextInfo || {};
   const rawMentions = [...(msg.mentionedJid || []), ...(ctx.mentionedJid || [])].filter(Boolean);
   const mentions = rawMentions.map(cleanId);
   const turnJids = new Map();
@@ -58,6 +62,25 @@ export async function before({ msg, sock }) {
   const isMentioned = mentions.some((id) => botIds.includes(id));
   const isReply = Boolean(msg.quoted?.fromMe || ((msg.quoted || ctx.quotedMessage) && botIds.includes(quotedSender)));
   if (!isMentioned && !isReply) return;
+
+  if (isAudioMsg && !text) {
+    try {
+      const audioBuf = msg.download ? await msg.download() : await sock.downloadMediaMessage(msg);
+      if (!audioBuf || !audioBuf.length) return;
+      const trRes = await fetch('http://127.0.0.1:3010/transcribir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+        body: JSON.stringify({ audio: audioBuf.toString('base64') })
+      });
+      const trJson = await trRes.json().catch(() => null);
+      if (!trRes.ok || !trJson?.text) { console.error('[Autoresponder STT Resp]:', trRes.status, trJson); return; }
+      text = trJson.text.trim();
+      console.log('[Autoresponder STT OK]:', text);
+    } catch (e) {
+      console.error('[Autoresponder STT Error]:', e.message);
+      return;
+    }
+  }
 
   const resolveName = (id, metaParts = []) => {
     if (id === CREATOR_NUM) return 'Ares Ølimpus Arcane (tu creador)';
@@ -208,15 +231,54 @@ export async function before({ msg, sock }) {
         "          '꒷︶꒷꒥꒷‧₊˚꒷︶꒷꒥˚"
       ].join('\n');
 
-      if (replyMentions.size > 0) {
-        await sock.sendMessage(msg.chat, { text: framedReply, mentions: [...replyMentions] }, { quoted: msg });
-      } else {
-        await msg.reply(framedReply);
+      const _rawIn = String(text || msg.body || msg.text || '').toLowerCase();
+      const _vKey = `${msg.chat}::${msg.sender}`;
+      const _turnOnVoice = /(habla(?:me)?\s+(?:conmigo\s+)?(?:con|por|en)\s+notas?|modo\s+voz|responde(?:me)?\s+(?:con|por|en)\s+notas?|usa(?:r)?\s+notas?\s+de\s+voz|solo\s+notas?\s+de\s+voz)/i.test(_rawIn);
+      const _turnOffVoice = /(habla(?:me)?\s+(?:normal|por\s+texto)|sin\s+notas?|desactiva(?:r)?\s+(?:la\s+)?voz|deja\s+las?\s+notas?|modo\s+texto)/i.test(_rawIn);
+      const _onceVoice = /(en\s+nota(?:s)?\s+de\s+voz|con\s+nota(?:s)?\s+de\s+voz|manda(?:me)?\s+(?:un\s+)?audio|dilo\s+(?:en|por)\s+(?:audio|nota)|responde(?:me)?\s+(?:con|en|por)\s+audio)/i.test(_rawIn);
+
+      if (_turnOnVoice) voiceModeUsers.add(_vKey);
+      if (_turnOffVoice) voiceModeUsers.delete(_vKey);
+
+      const _sendAsVoice = !_turnOffVoice && (isAudioMsg || _turnOnVoice || _onceVoice || voiceModeUsers.has(_vKey));
+      let _sentVoice = false;
+
+      if (_sendAsVoice && typeof formatted === 'string' && formatted.trim()) {
+        try {
+          let _speechText = formatted;
+          if (_turnOnVoice && /no puedo.*(nota|audio|voz)|solo.*texto/i.test(_speechText)) {
+            _speechText = '¡Listo! Ya activé el modo voz, a partir de ahora te respondo por notas de voz.';
+          }
+          const ogg = await textToVoiceNote(_speechText);
+          await sock.sendMessage(msg.chat, { audio: ogg, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
+          _sentVoice = true;
+        } catch (e) {
+          console.error('[Autoresponder TTS Error]:', e.message);
+        }
+      }
+
+      if (!_sentVoice) {
+        if (replyMentions.size > 0) {
+          await sock.sendMessage(msg.chat, { text: framedReply, mentions: [...replyMentions] }, { quoted: msg });
+        } else {
+          await msg.reply(framedReply);
+        }
       }
     }
 
-      if (cmdMatch && cmdMatch[1]) {
-        const parts = cmdMatch[1].trim().split(/\s+/);
+      let _cmdStr = cmdMatch && cmdMatch[1] ? cmdMatch[1] : null;
+      const _hasImgTarget = Boolean(
+        msg.message?.imageMessage ||
+        msg.message?.ephemeralMessage?.message?.imageMessage ||
+        msg.quoted?.message?.imageMessage ||
+        msg.quoted?.type === 'imageMessage' ||
+        ctx?.quotedMessage?.imageMessage
+      );
+      if (!_cmdStr && _hasImgTarget && /(edita|editar|cambia|cambiar|qu[ií]ta|ponle|agrega|borra|convierte|estilo|anime|hazla|modifica|fondo|color|texto)/i.test(text)) {
+        _cmdStr = `editar ${cleanText || text}`;
+      }
+      if (_cmdStr) {
+        const parts = _cmdStr.trim().split(/\s+/);
         const command = parts.shift().replace(/^[!.#/$]/, '').toLowerCase();
         const args = parts;
         const cmdData = global.comandos?.get(command);
@@ -230,7 +292,7 @@ export async function before({ msg, sock }) {
           console.log(`[Autoresponder CMD] Ejecutando !${command} ${args.join(' ')}`);
           const execMsg = Object.create(msg);
           execMsg.mentionedJid = (msg.mentionedJid || []).filter((j) => !botIds.includes(cleanId(j)));
-          if (msg.quoted && (msg.quoted.fromMe || botIds.includes(cleanId(msg.quoted.sender)))) {
+          if (msg.quoted && !['editar', 'editimg'].includes(command) && (msg.quoted.fromMe || botIds.includes(cleanId(msg.quoted.sender)))) {
             execMsg.quoted = null;
           }
           await cmdData.run({
