@@ -198,6 +198,8 @@ export const commands = {
     name: '`𝐔𝐓𝐈𝐋𝐄𝐒`',
     desc: 'Comandos de *Utilidades* para tareas generales.',
     cmds: [
+      { alias: ['crear', 'imaginar', 'flux'], uso: '<prompt>', desc: 'Crea una imagen con IA (FLUX.1).' },
+      { alias: ['editar', 'editimg'], uso: '<cambio>', desc: 'Edita una imagen respondida con IA (FLUX.2).' },
       { name: "menu", alias: ["allmenu", "help", "menu", "ayuda"], uso: "_(categoria)_", desc: "Ver el menú de comandos." },
       { name: "status", alias: ["status", "estado"], uso: "", desc: "Ver el estado del bot." },
       { name: "ping", alias: ["ping", "p", "speed"], uso: "", desc: "Medir el tiempo de respuesta del bot." },
